@@ -1,0 +1,210 @@
+# Red Team Leaders
+
+> Red Team Leaders is an AI-first cybersecurity company. It runs AI-powered penetration tests, builds custom security AI agents, and operates Red Team Leaders Academy, a low-cost cybersecurity education platform with more than 120,000 students worldwide. Founded by Joas Antonio dos Santos.
+
+- Main site: https://redteamleaders.com/
+- Course platform (enrollment, courses, labs, exams): https://courses.redteamleaders.com/
+- Contact for services: services@redteamleaders.com
+- Contact for course access and billing: contact@redteamleaders.com
+
+## Services
+
+- [AI-Powered Penetration Testing](https://redteamleaders.com/#services): autonomous agents plus human operators; web, API, network, Active Directory and cloud scope; validated, reproducible findings mapped to MITRE ATT&CK.
+- [Custom Security AI Agents](https://redteamleaders.com/#services): agents for triage, recon, detection engineering and continuous control validation, built around the client's stack with guardrails and logging.
+
+## Academy
+
+- [Academy overview](https://redteamleaders.com/academy/): tracks, live labs and how to start.
+- [Full catalog](https://redteamleaders.com/catalog/): 104 courses and labs, 40 certifications.
+- [Refunds and Returns Policy](https://redteamleaders.com/return-policy.html)
+
+## Open-source projects
+
+- [NeuroSploit](https://github.com/CyberSecurityUP/NeuroSploit): AI-powered penetration testing framework.
+- [BlueGuardian](https://github.com/CyberSecurityUP/BlueGuardian): ML-powered threat detection and response.
+
+## Courses: AI Security and AI Offensive
+
+- [AI Autonomous PenTest - Laboratory](https://courses.redteamleaders.com/courses/6e309116-b030-46da-ae86-e10ae886f49d): A five-module, lab-driven course on autonomous AI penetration testing with NeuroSploit, ARTEX, Strix, and Claude Code.
+- [AI Offensive Security Lab](https://courses.redteamleaders.com/courses/1eab843d-878d-43fd-95c5-348f4a38a895): Exploiting vulnerabilities in LLMs.
+- [AI Security Risk: From Foundations to Secure Operations](https://courses.redteamleaders.com/courses/c9482773-c70f-44a3-8a3a-ad295c3dfde2): Risk, governance, identity, and secure operations for LLMs, agents, and copilots.
+- [Artificial Intelligence Architecture and Security - Introduction](https://courses.redteamleaders.com/courses/efc41b87-84e6-484a-a7e3-1f5567b9aba1): AI architecture, neural networks, embeddings, RAG, model alignment, and defense-in-depth controls for cloud AI systems.
+- [Artificial Intelligence Model Reverse Engineering](https://courses.redteamleaders.com/courses/24f2bdcd-eebc-4035-9ff3-0d7c89f61dce): A hands-on course for security researchers, ML engineers, and AI auditors.
+- [Artificial Intelligence Research](https://courses.redteamleaders.com/courses/23d85376-eeaf-43b6-a2a1-7cf1c366c701): From first principles to production: modern AI research and engineering.
+- [Building an Autonomous Offensive-Security Harness](https://courses.redteamleaders.com/courses/15dd049e-1ee6-4c77-a6cf-80568ea5d298): Architecture, model routing, GraphRAG, evidence and validation for autonomous offensive security in Rust.
+- [Certified LLM Security Professional and Expert - Course Preparation](https://courses.redteamleaders.com/courses/76172b63-32cd-4e3b-aaf9-6d3bf005348a): CLLMSP and CLLMSE exam preparation.
+- [Claude AI: From Zero to Expert](https://courses.redteamleaders.com/courses/14c9aab2-ddfc-430b-afe2-111fb7eb034a): Master Claude to work, build and automate: from your first prompt to agents, integrations and security.
+- [Introduction to Offensive Security with Artificial Intelligence](https://courses.redteamleaders.com/courses/4cc576dd-934b-4289-a100-8a233fe07ef2): Learn how Artificial Intelligence can empower Red Team operations through automation, reconnaissance, and offensive simulation.
+- [Master in Prompt Engineering and AI](https://courses.redteamleaders.com/courses/91179541-c4cd-49dc-a203-98d02f9eb64e): Complete professional course, from zero to mastery.
+- [NeuroSploit Introduction - AI Offensive Harness](https://courses.redteamleaders.com/courses/e0e1c490-7e21-4fcf-bfc8-ae8f7fc5486b): Install, configure and operate NeuroSploit, the autonomous multi-model pentesting harness, in 15 hands-on lessons.
+- [Offensive Agent AI Course](https://courses.redteamleaders.com/courses/d04c1927-ded8-455e-84c5-ae654555b690): Basic concepts of using AI agents for pentesting on Kali Linux.
+- [System One Security: Building Typed AI Decision Layers with JEV and Laya](https://courses.redteamleaders.com/courses/753b4c14-bf8f-4bc9-8e4b-a94590b64625): From free-form judgment to auditable, scope-enforced autonomous pentesting.
+
+## Courses: Evasion and Offensive Development
+
+- [AV/EDR Evasion Practical Techniques](https://courses.redteamleaders.com/courses/3e9e0212-81dc-49ed-9233-ec9ca894fc6a): Advanced techniques to bypass modern Antivirus and EDR solutions through real-world offensive development strategies.
+- [AV/EDR Evasion Practical Techniques 2.0](https://courses.redteamleaders.com/courses/05ff0e46-bfce-42c6-96f6-4906fe1057e7): Windows internals, syscalls, EDR bypass, process injection and AI-powered adversarial testing.
+- [Advanced AV/EDR Evasion Engineering](https://courses.redteamleaders.com/courses/b81e7441-50ac-4453-97d1-f02b24d98e8a): A deep dive into 100 techniques for bypassing modern endpoint security, from memory loaders to kernel-level stealth.
+- [Advanced C2 Development](https://courses.redteamleaders.com/courses/93d7f7d7-194b-4782-984b-25892894b447): Building modern command and control infrastructure.
+- [Beacon Object File (BoF) - Development](https://courses.redteamleaders.com/courses/a916394d-ff19-426c-897a-ecfd361626e1): Practical BOF development for modern C2 frameworks.
+- [Building and Breaking Ransomware](https://courses.redteamleaders.com/courses/3f154aee-8a50-4dd0-9840-1e756dffb1fb): Understanding modern ransomware through hands-on implementation, analysis, and detection.
+- [EDR Internals for Evasion](https://courses.redteamleaders.com/courses/ee129af3-691b-4149-bcb1-a4b889d63054): Understanding EDR architecture and learning evasion techniques.
+- [Evasion Techniques Database](https://courses.redteamleaders.com/courses/9c796b3d-e264-4369-b5a2-63e1be50c959): Source code collection to use as a basis for building more sophisticated evasion techniques.
+- [Game Anti-Cheat Evasion](https://courses.redteamleaders.com/courses/94b745bc-231a-47f1-aa71-191bf7fd9adb): Basic anti-cheat evasion techniques to start your research.
+- [Living Off The Land Mastery](https://courses.redteamleaders.com/courses/aed5f809-4f72-4913-8460-86ff87ac4796): Malwareless tradecraft.
+- [Offensive Development Introduction for Windows v1](https://courses.redteamleaders.com/courses/62c9b0f6-6a0a-488c-870b-4ca0ac754378): Fundamentals of offensive development on Windows, including evasion techniques, API abuse, and shellcode execution.
+- [Process Injection Techniques in Windows](https://courses.redteamleaders.com/courses/fb78b449-de49-45c4-8493-9e2610937ff4): Learn the main process injection techniques.
+- [Rust Offensive Development](https://courses.redteamleaders.com/courses/3a826ce5-3683-43a9-890c-4399d3b234c0): From Windows internals to full RAT and C2 infrastructure with Rust.
+- [Windows API for Red Team Introduction](https://courses.redteamleaders.com/courses/96e8cffc-ac6e-4605-b7e1-39c6c26bd2e8): Windows API fundamentals for Red Team operations.
+
+## Courses: Active Directory and Identity
+
+- [Active Directory ADCS - Labs](https://courses.redteamleaders.com/courses/0137c6b2-3054-425e-895e-b3ccd77a943e): From zero to Domain Admin through Active Directory Certificate Services, hands-on ESC1 to ESC16 on a live Enterprise CA.
+- [BreachYard: Red Team Lab AD + Linux](https://courses.redteamleaders.com/courses/ff2bcfa3-a09f-4383-8b5b-336fe95d79d8): Active Directory and Linux attack chains for OSCP, OSEP, CRTP and CRTE preparation.
+- [Certified Active Directory PenTest (CADP)](https://courses.redteamleaders.com/courses/bb112222-ef25-4aa3-9f92-226505b4258d): Explore vulnerabilities in an Active Directory infrastructure.
+- [Offensive Identity and Access Management (IAM) Exploitation](https://courses.redteamleaders.com/courses/9816d008-dd73-4949-a9f6-98aed057a2f3): Credential attacks, federation exploitation, cloud IAM abuse, and post-exploitation persistence.
+- [Purple Team - Active Directory and AzureAD v1](https://courses.redteamleaders.com/courses/998adff7-947b-479f-a375-40d9e86ff66e): Red teaming and blue teaming tactics for Active Directory and Azure AD.
+
+## Courses: Red Team Operations and Pentest
+
+- [Advanced Post-Exploitation Mastery Course](https://courses.redteamleaders.com/courses/0ef9d60b-33ce-463f-97d2-b7a1ff5ebd11): Complete red team penetration testing post-exploitation training.
+- [Building Red Team Operations](https://courses.redteamleaders.com/courses/9963b449-1efb-4fef-a20e-3e2691a53ab2): Platform for building a red team operation and an introductory course.
+- [Certified Red Team Leaders Professional](https://courses.redteamleaders.com/courses/5c70d783-3353-4993-a600-29348cf3748a): Master adversary emulation, C2 operations, evasion, Active Directory attacks, and full red team engagements from initial access to exfiltration.
+- [Data Exfiltration - Red Team Operations](https://courses.redteamleaders.com/courses/4c9f7032-4c68-4e0c-810a-02fb4b37fae0): Data exfiltration techniques used in professional red team engagements.
+- [Initial Access Adversary Simulation](https://courses.redteamleaders.com/courses/d443da69-2ed6-4075-aaf8-264cf534deda): Understanding, simulating and defending against modern initial access operations.
+- [Introduction to Bug Bounty](https://courses.redteamleaders.com/courses/9372210c-d41a-4893-b87c-ddf7076750e1): Methods, recon and real-world vulnerabilities.
+- [Introduction to Red Team Operation Management](https://courses.redteamleaders.com/courses/1390aba4-3ad7-4ae2-8e2a-4575a821b0f7): Planning, execution and coordination of offensive operations with a focus on real results.
+- [Mastering Pentest and Red Team Report Writing](https://courses.redteamleaders.com/courses/833b1972-939d-4727-a658-a91ac3131ccb): Learn how to build more robust reports.
+- [OpSec Anonymity for Red Teams](https://courses.redteamleaders.com/courses/e07e722b-642c-4191-b3a3-29cf39236968): Advanced operational security and digital anonymity for offensive security professionals.
+- [Penetration Testing with Kali Linux 1.0](https://courses.redteamleaders.com/courses/2677dafb-a58e-4d13-9324-6acac0bb40f1): From Linux fundamentals to AI red teaming, exploit development, and the OSCP path.
+- [Physical PenTest Fundamentals](https://courses.redteamleaders.com/courses/73d8fc3b-1322-4fda-a6e5-b2e6be0d08e3): Real-world techniques in social engineering, recon, and facility breach operations.
+- [Pivoting Challenge #1](https://courses.redteamleaders.com/courses/c60515ff-24a2-4603-b40c-c676a5f97ea3): Simple exploration and pivoting challenge.
+- [Red Team Leaders - Books](https://courses.redteamleaders.com/courses/ed7dd821-207d-4ce9-a088-91f904ef8692): The long career in cybersecurity.
+- [Red Team Leaders Labs - Subscription](https://courses.redteamleaders.com/bundles/8dd28f64-afaf-4519-ae9e-dd88fba57ec9): Hands-on labs to learn new skills in cybersecurity and technology, with new machines, materials and tools added over time.
+- [Spear-Phishing and OpSec Techniques](https://courses.redteamleaders.com/courses/c14b2eb7-47e3-473b-aba5-ed923c28682d): Advanced tradecraft in spear-phishing and operator OpSec, from initial access to long-term persistence.
+- [The Metasploit Masterclass](https://courses.redteamleaders.com/courses/27ecef33-ff9c-4385-92a5-c96f5247d9c3): From zero to professional.
+
+## Courses: Exploit Development, Reverse Engineering and Kernel
+
+- [Advanced Exploit Development](https://courses.redteamleaders.com/courses/999de2ee-21a6-429b-9740-2c4f42a15953): A comprehensive exploit development course covering x86, x64, and ARM architectures.
+- [Assembly Language x86/x64](https://courses.redteamleaders.com/courses/58b8f369-575e-48c2-a036-dee2cc826b5b): Learn assembly language in different architectures.
+- [Linux Engineering: From First Command to Kernel Developer](https://courses.redteamleaders.com/courses/3564d662-742b-4d90-ade9-c78f3b8d9b2a): From beginner to kernel developer and system architect.
+- [Linux Kernel Programming and Rootkits](https://courses.redteamleaders.com/courses/c33e6981-29ca-4671-a714-6a0162dfbd7f): Understanding the architecture and extensibility of the Linux kernel.
+- [Mastering IDA Pro: A Complete Reverse Engineering Course](https://courses.redteamleaders.com/courses/ce35c652-b617-4dc7-9ff5-e8b869c36a64): From bytes to understanding.
+- [Offensive Memory Exploitation](https://courses.redteamleaders.com/courses/95f91681-f574-44c0-96e8-6fabea4e6bbc): Simple techniques for exploring memory.
+- [Reverse Engineering Labs](https://courses.redteamleaders.com/courses/15f7e280-1d4e-4a09-befb-1f9901943f97): Train your reverse engineering skills.
+- [Reverse Engineering for Beginners](https://courses.redteamleaders.com/courses/9cb005b1-8839-47cf-84eb-773f82f56c98): Basic and introductory reverse engineering techniques.
+- [Web Browser for Hacking](https://courses.redteamleaders.com/courses/e79d5f5c-181d-4a90-bedd-58d3320eabf3): Chromium-based vulnerability exploitation.
+- [Windows Drivers and Kernel Exploitation Professional](https://courses.redteamleaders.com/courses/ba24b200-1dec-4005-a851-a1dda1703344): BYOVD attacks, Windows kernel exploitation, driver reverse engineering, and advanced red team techniques.
+- [Windows Internals and API v1](https://courses.redteamleaders.com/courses/3488bfd3-025e-48c5-b776-3061f77a5f05): NT structures, syscalls, hooks, and the layers between.
+- [Windows Kernel Debugging with WinDbg](https://courses.redteamleaders.com/courses/04af0265-ccc0-4ef2-b3c1-274929ada6e4): Build Windows labs, reverse engineer Rust binaries, defeat anti-debugging, analyze drivers and root-cause BSODs.
+- [Windows Kernel Exploitation Introduction v1](https://courses.redteamleaders.com/courses/69e7984c-a1ce-48e5-b7fc-bd2a2aa6f189): Techniques, mitigations, and responsible practice for Windows kernel research.
+- [ZeroDay Lab: Vulnerability Research and Exploit Development](https://courses.redteamleaders.com/courses/4451276a-7955-495f-b6c5-cbf091810e06): Hands-on Linux and Windows labs: map the attack surface, build the exploit, prove impact, and disclose responsibly.
+- [iOS and macOS Internals](https://courses.redteamleaders.com/courses/03a1d6df-7faa-4b57-8c82-c08aff23b6ba): Kernel, memory and system architecture deep dive.
+
+## Courses: Malware Analysis
+
+- [Intermediate Malware Analysis Course](https://courses.redteamleaders.com/courses/c70481ef-a140-44f3-bd5b-6dd976476392): From static and dynamic analysis to operational detections.
+- [Malware Analysis Introduction v1](https://courses.redteamleaders.com/courses/e8bb66f3-4920-4694-8323-04795d7556be): Foundations, techniques, and operational relevance for Blue and Red Teams.
+- [Malware Analysis Lab: Windows, Linux and macOS](https://courses.redteamleaders.com/courses/b62dab49-610f-4db6-aede-6e1837cbb2fb): PE, ELF and Mach-O triage, malicious documents, sandbox automation, Zeek analytics, memory forensics with Volatility, BYOVD and cloud pivot hunting.
+- [Malware Analysis Professional](https://courses.redteamleaders.com/courses/5e4a0747-a294-47b8-af3a-3924420f3571): Advanced malware analysis, reverse engineering, and threat intelligence training.
+
+## Courses: Web, API, Mobile and AppSec
+
+- [Android PenTesting Labs: Hack, Hook, Bypass](https://courses.redteamleaders.com/courses/bb2cb793-6787-4622-97d9-234921f169e5): Hands-on challenges on real APKs: reverse engineering, Frida hooking, SSL-pinning and anti-Frida bypass, RASP bypass, mapped to OWASP Mobile Top 10 and MASVS/MASTG.
+- [Complete Web Penetration Testing](https://courses.redteamleaders.com/courses/2d5857fb-fc51-4795-91a4-d66e3c44880b): From fundamentals to advanced exploitation and reporting.
+- [Dark and Deep Web Investigation - Advanced Course](https://courses.redteamleaders.com/courses/2e3c407f-4102-4707-86cb-40b076702462): Law enforcement intelligence-grade training program.
+- [Offensive Smart Contracts and Web3 Security](https://courses.redteamleaders.com/courses/e5b4923b-b923-4615-b217-75a6d99cfc71): From token internals to advanced DeFi exploitation.
+- [SQL Injection - Challenge 1](https://courses.redteamleaders.com/courses/60f2eb1e-7511-4358-9a9e-3f0ab3e5a77c): Chain web vulnerabilities from SQL injection to root access.
+- [Security Code Review and White Box Testing](https://courses.redteamleaders.com/courses/4d70f388-ca16-4bfe-a97e-3a2dd9f01d06): From source code analysis to secure application design.
+- [XSS Labs v1](https://courses.redteamleaders.com/courses/cf35cb4f-0929-4663-b807-1938782a9b76): Develop skills by exploring XSS challenges.
+
+## Courses: Cloud and Containers
+
+- [Breaking Containers: Offensive Kubernetes](https://courses.redteamleaders.com/courses/08228824-5a6e-425f-a367-3ca43785ead8): From Linux primitives to full cluster compromise, attack and defense for GKE, EKS and AKS.
+
+## Courses: Blue Team, DFIR and Threat Intelligence
+
+- [Cyber Threat Intelligence](https://courses.redteamleaders.com/courses/67ee33ee-874c-40d1-b9dd-45d78a15b71b): Building intelligence-driven defense programs.
+- [Data Science for Cybersecurity](https://courses.redteamleaders.com/courses/6f9ffdad-c340-4062-a239-b3b9987b76e0): From raw logs to detection, threat hunting, and program strategy.
+- [Digital Forensics and Incident Investigation](https://courses.redteamleaders.com/courses/5515de7f-1483-4a7e-8a93-c11e2a7955fb): Professional DFIR training program.
+- [Foundations of Log Analysis for Cyber Defense](https://courses.redteamleaders.com/courses/5ba830c2-0137-431a-8619-4370fc325b22): Learn to detect threats, understand system behavior, and respond to incidents through structured log analysis.
+- [Introduction to Python for Defensive Security](https://courses.redteamleaders.com/courses/112c82c5-933f-4a83-8bca-8c825b905309): A hands-on introduction to automating defensive security tasks with Python.
+
+## Courses: OSINT and Investigations
+
+- [Advanced OSINT Mastery](https://courses.redteamleaders.com/courses/180c168d-a587-4159-be2b-17f1ddd1848d): From methodology to actionable intelligence.
+- [CSAM Combat Investigation Introduction](https://courses.redteamleaders.com/courses/2a412d31-a2e4-47ce-9709-14f711e1d53b): Techniques and tools for the detection, analysis, and prevention of child sexual abuse material.
+- [Geolocation OSINT Fundamentals](https://courses.redteamleaders.com/courses/e5be282a-8880-46a0-ba88-01970bf4d0aa): Turn photos and videos into defensible geolocation intelligence through OSINT, GEOINT, metadata analysis and cross-source validation.
+- [Intelligence and Counterintelligence Introduction](https://courses.redteamleaders.com/courses/a56478df-23c7-44d5-9443-e989735f0182): Basic concepts of intelligence and counterintelligence.
+- [Investigative OSINT for Journalists](https://courses.redteamleaders.com/courses/c9ed9c75-911b-437b-98bb-648671b74759): International open-source investigation with defensible methodology, verifiable evidence and source protection.
+- [OSINT for Discord Introduction](https://courses.redteamleaders.com/courses/549ea4c3-7a0b-466b-aeb8-3a65b714d729): OSINT, digital forensics, and online-harm investigation.
+
+## Courses: Hardware, ICS, Medical and Specialized Targets
+
+- [ATM Penetration Testing Security Assessment](https://courses.redteamleaders.com/courses/eced6306-b938-475c-83a5-6718815da59e): From ATM architecture to real-world attacks and defensive controls.
+- [Aerospace Satellite Hacking](https://courses.redteamleaders.com/courses/838d3fe5-9e8d-4d6c-90f9-188557b4dd18): Advanced space systems, SDR signal intelligence and aerospace cybersecurity.
+- [Hardware Hacking Introduction](https://courses.redteamleaders.com/courses/1eb57ec7-ae7a-4f24-9abc-8fa11483df71): Embedded security, side-channel analysis, and RF exploitation.
+- [Healthcare Hacking Introduction](https://courses.redteamleaders.com/courses/08500f44-7c39-4ff0-8753-8f2ff474db8d): Offensive and defensive security strategies for medical environments.
+- [ICS/SCADA Cybersecurity](https://courses.redteamleaders.com/courses/a75c41eb-a725-4834-b188-da837cbbff88): Protecting industrial systems, processes, and critical infrastructure from cyber threats.
+- [Medical Device Penetration Testing](https://courses.redteamleaders.com/courses/9235c68d-1db9-4bc0-b293-8de0fa53dbb1): From fundamentals to advanced exploitation of connected medical systems.
+
+## Courses: GRC and Security Architecture
+
+- [Cyber Security Architecture v1](https://courses.redteamleaders.com/courses/57769428-efac-4b1d-b34f-99e4195fe1da): How to design, review, implement, and communicate enterprise-grade security architectures across identity, networks, applications, cloud and operations.
+- [GRC - The Complete Practitioner Course](https://courses.redteamleaders.com/courses/ea7ec012-9626-4617-b41f-6035a880abb2): Governance, risk and compliance for practitioners.
+
+## Courses: Foundations, Programming and Careers
+
+- [Biohacking Essentials](https://courses.redteamleaders.com/courses/99683993-775f-4dd4-88dd-3c7e9f9c8c6e): Optimize your body, mind, and performance with science and awareness.
+- [Cybersecurity Fundamentals and Insights](https://courses.redteamleaders.com/courses/943d982c-75a1-4a65-8294-bcca522f5a27): A complete, career-oriented cybersecurity program.
+- [Cybersecurity for Kids v1](https://courses.redteamleaders.com/courses/1758c254-e0d4-4ab9-8881-e1cdd25480a1): Techniques for protecting children against cyber threats.
+- [Digital Protection Introduction](https://courses.redteamleaders.com/courses/145800fc-f504-436e-97de-c643b6e2e43c): Combating cyberbullying and internet exposure.
+- [Introduction to Python for Offensive Security](https://courses.redteamleaders.com/courses/ce82d160-2ef7-4f2c-8b15-e5ea742b1877): Python fundamentals for building pentest tools, exploitation scripts, reconnaissance and automation.
+- [Offensive Security Development Professional](https://courses.redteamleaders.com/courses/44416a88-fcd2-476e-8afb-f9cdafd33784): Practical skills in malware development, evasion, and red team tooling.
+- [Python Coding with Minecraft for Kids](https://courses.redteamleaders.com/courses/a9f0a8a9-f031-4b17-a5eb-03aba352be39): Learn Python basics by making things happen inside Minecraft.
+- [Rust Programming Mastery](https://courses.redteamleaders.com/courses/9bd35c00-84ff-4246-a232-210a58e0c135): From basics to systems programming.
+- [Yen Language Programming for Beginners](https://courses.redteamleaders.com/courses/884e3471-6a52-4c44-9009-3b9f505140e2): Learn the basics of the new Yen programming language.
+
+## Certifications
+
+- [Certified Application Security Professional (CASP)](https://courses.redteamleaders.com/exams/324b5642-2e16-42c0-a333-007f619a9842): Comprehensive application security skills assessment.
+- [Certified Artificial Intelligence PenTest Junior (CAIPJ)](https://courses.redteamleaders.com/exams/332cc606-fa20-42dd-9750-b25e8c59ad35): Hands-on LLM exploitation.
+- [Certified Artificial Intelligence PenTest Professional (CAIPP)](https://courses.redteamleaders.com/exams/0569a2fe-476e-4810-a271-a64197d7917b): 30 hands-on challenges across LLM applications, autonomous agents, ML models and the AI supply chain.
+- [Certified Artificial Intelligence Security Architect (CAISA)](https://courses.redteamleaders.com/exams/67541d3c-ab22-4810-8f59-b5cca907bdf7): Prove you can architect AI systems that survive prompt injection, tool abuse and data exfiltration.
+- [Certified Artificial Intelligence Security Risk (CAISR)](https://courses.redteamleaders.com/exams/c4655ba3-b707-43ea-a6fd-e5db25169af0): Security architecture, governance, risk management, and defensive practices across the AI system lifecycle.
+- [Certified C++ Practitioner Professional (CCPP)](https://courses.redteamleaders.com/exams/0400013e-0233-4a04-b705-8bce7dc94228): Professional certification in modern C++ programming.
+- [Certified Client Browser Exploitation (CCBE)](https://courses.redteamleaders.com/exams/c9e6dd5d-1244-418d-b23f-9684a4138600): Create your own vulnerability exploitation extension.
+- [Certified Cyber Security Junior Practitioner (CCSJP)](https://courses.redteamleaders.com/exams/ae5223e1-d937-40b6-8fc2-528b8046d854): The practical entry point to a career in cyber security.
+- [Certified Cybersecurity Educator Professional (CCEP)](https://courses.redteamleaders.com/exams/b442ad36-44fe-4b6f-99f5-fd6f7ddbb4b4): Certification for cybersecurity educators.
+- [Certified Encryption and Cryptography Beginners (CECB)](https://courses.redteamleaders.com/exams/9dc83769-63d0-4972-9ac0-de45d6bb4c65): Foundational encryption and cryptography concepts.
+- [Certified Exploit Development Specialist (CEDS)](https://courses.redteamleaders.com/exams/dea865ef-8649-4a4a-8002-83a725f7338d): Advanced Windows user-mode exploit engineering and mitigation bypass.
+- [Certified GRC Professional (CGRCP)](https://courses.redteamleaders.com/exams/ae6b1707-9deb-4c65-a7be-987883cdf0fd): Governance, risk, and compliance foundations for modern organizations.
+- [Certified Game Hacking Engineer (CGHE)](https://courses.redteamleaders.com/exams/b7ef0e4f-b6af-4b8a-8cfe-8ee1fa1b08f6): Practical game hacking, reverse engineering and trainer development.
+- [Certified Human Risk Management Practitioner (CHRMP)](https://courses.redteamleaders.com/exams/ba131cb2-398f-425c-8d85-a460ebe38c3c): Measuring, governing and reducing human-centric cyber risk.
+- [Certified Human Trafficking Awareness Professional (CHTAP)](https://courses.redteamleaders.com/exams/acc0f465-16db-4453-a117-731e1e2da686): Building awareness, strengthening prevention, protecting lives.
+- [Certified LLM Security Expert (CLLMSE)](https://courses.redteamleaders.com/exams/73c286aa-2944-4f26-82ba-0ca14a05a4b7): Prove you can secure AI systems.
+- [Certified LLM Security Professional (CLLMSP)](https://courses.redteamleaders.com/exams/21f669cb-8f17-4d18-8a7c-a34c055aee85): LLM risk, governance and defense.
+- [Certified Linux Fundamentals Practitioner (CLFP)](https://courses.redteamleaders.com/exams/2e403f52-c290-4996-bb8f-d1a86d5f9061): Hands-on Linux fundamentals through practical command-line challenges.
+- [Certified Malware Analysis Beginners (CMAB)](https://courses.redteamleaders.com/exams/d4c78e01-ef8d-474a-92ea-e617b1be7e01): Fundamentals of static, dynamic and behavioral malware analysis.
+- [Certified Malware Analysis Professional (CMAP)](https://courses.redteamleaders.com/exams/367d5dac-1158-4c06-9e69-df49f60c095b): Reverse engineering, attribution and threat reporting of real-world APT malware.
+- [Certified Mobile Android PenTest Junior (CMAPJ)](https://courses.redteamleaders.com/exams/bb7cea7b-351b-4c27-be70-83005a597f81): Android application security through hands-on exploitation of a vulnerable app.
+- [Certified Network Security Fundamentals (CNSF)](https://courses.redteamleaders.com/exams/2be49538-14af-417b-9ac6-c68d84d23955): Fundamentals of network protocols and security.
+- [Certified OSINT Research Analyst (CORA)](https://courses.redteamleaders.com/exams/23816125-21b4-4b74-aaaf-438080442945): Professional certification in open source intelligence and digital investigation.
+- [Certified Offensive Windows API (COWA)](https://courses.redteamleaders.com/exams/f1227a83-d041-4949-a3c6-9c5411ceb1ee): Low-level Windows API with hands-on offensive development.
+- [Certified RTL Digital Forensic Analyst (CRDFA)](https://courses.redteamleaders.com/exams/6eb49bfa-7a61-491d-88f4-0b282fae6b20): Digital forensics, incident response and OSINT in real-world investigations.
+- [Certified Red Team Engineer Development (CRTED)](https://courses.redteamleaders.com/exams/96369c0d-bc61-4f20-a66c-edeac7a88c51): Develop your own practical tools for Red Team operations.
+- [Certified Red Team Operations Management (CRTOM)](https://courses.redteamleaders.com/exams/c09a6099-0bc8-4eb4-a4b1-c08d07bb8242): Advanced red team operations governance.
+- [Certified Red Team Operations Planning (CRTOP)](https://courses.redteamleaders.com/exams/416c7204-6d1c-446d-89a7-00c2a00c9002): Strategic adversary emulation and red team mission planning.
+- [Certified Reverse Engineering Beginners v1 (CREB)](https://courses.redteamleaders.com/exams/8893f7d1-b670-45b6-9f74-fc893d51645f): Practical exam on Windows PE, debugging and runtime analysis.
+- [Certified Reverse Engineering Professional (CREP)](https://courses.redteamleaders.com/exams/1879a63b-21da-489a-ac5a-687618e8d5d0): PE and ELF, packers, VMs, crypto protocols and cross-binary correlation.
+- [Certified SIEM Log Analysis (CSLA)](https://courses.redteamleaders.com/exams/682e56bf-1ddb-4004-8d59-58096a0dfff2): Hands-on detection and investigation with SIEM logs.
+- [Certified SOC Analyst Fundamentals (CSOCF)](https://courses.redteamleaders.com/exams/ab2b3b9d-3bf7-4cd2-81b5-01f97a69e54b): The fundamentals certification for SOC analysts.
+- [Certified Security Agent-Harness Engineer (CSAHE)](https://courses.redteamleaders.com/exams/2ac04af1-7e6e-46eb-8f94-a9716bd26e4f): Build and operate autonomous LLM agents that do real cybersecurity work, safely.
+- [Certified Security Artificial Intelligence Programming (CSAIP)](https://courses.redteamleaders.com/exams/8a610af8-ba8c-478e-b863-2c48a7479a8e): Defend LLM-powered applications against the OWASP Top 10 for LLMs.
+- [Certified Security Code Review Beginners (CSCRB)](https://courses.redteamleaders.com/exams/24a0c3a8-4bb0-458a-90da-4d62d11ef831): Practical secure coding and code review for beginners.
+- [Certified Threat Hunting and Incident Response I (CTHIRI)](https://courses.redteamleaders.com/exams/a6ea30bb-d69b-4013-a06c-678bd246399c): A hands-on, vendor-neutral blue team certification.
+- [Certified Threat Intelligence Governance Analyst (CTIGA)](https://courses.redteamleaders.com/exams/92f9ada1-f557-450f-a21f-8ae56c42bb0f): Bridging threat intelligence, governance and strategic decision-making.
+- [Certified Web API PenTest Junior (CWAPJ)](https://courses.redteamleaders.com/exams/83510c76-7d7d-40db-bf5f-9f88984c29f8): Hands-on API hacking exam for junior pentesters.
+- [Certified Web API PenTest Professional (CWAPP)](https://courses.redteamleaders.com/exams/d6e3b804-fbfa-43a1-95f3-f5b616c98bee): Hands-on API hacking exam for professional pentesters.
+- [Certified Windows Drivers Exploitation v1 (CWDE)](https://courses.redteamleaders.com/exams/6dd6c07f-b8f5-49a5-aa0c-6e4da3fe1819): Practical Windows drivers exploitation.
