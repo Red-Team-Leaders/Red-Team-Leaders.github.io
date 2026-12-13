@@ -549,3 +549,9 @@ a { color: inherit; }
   .exam a, .exam:nth-child(even) a { padding-left: 0; padding-right: 0; }
   .btn-mega, .btn-mega-alt { width: 100%; }
 }
+
+/* Courses-first hero: CTA above the fold */
+.hero { padding: clamp(56px, 8vw, 104px) 0 clamp(56px, 7vw, 88px); }
+.hero .hero-title { font-size: clamp(2.6rem, 6vw, 5.6rem); max-width: 17ch; }
+.hero .hero-lede { margin-top: 28px; }
+.hero .hero-actions { margin-top: 32px; }
