@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /courses/
+
+Sitemap: https://redteamleaders.com/sitemap.xml
