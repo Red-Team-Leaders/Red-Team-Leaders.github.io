@@ -282,7 +282,7 @@ def page(title, description, canonical, body, ld, extra_head=""):
 
 %s
 
-  <script src="/script.js?v=6" defer></script>
+  <script src="/script.js?v=7" defer></script>
 </body>
 </html>
 """ % (E(title), E(description), canonical, E(title), E(description), canonical, SITE,
