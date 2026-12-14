@@ -44,4 +44,5 @@ Allow: /
 
 Sitemap: https://redteamleaders.com/sitemap.xml
 Sitemap: https://redteamleaders.com/sitemap-pages.xml
+Sitemap: https://redteamleaders.com/sitemap-blog.xml
 Sitemap: https://redteamleaders.com/sitemap-courses.xml

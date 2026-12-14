@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=5">
+  <link rel="stylesheet" href="/styles.css?v=6">
 
   <script type="application/ld+json">
   {
@@ -93,6 +93,7 @@
         <a href="/#certifications">Certifications</a>
         <a href="/#labs">Labs</a>
         <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
         <a href="/#services">Services</a>
         <a href="/#contact">Contact</a>
         <a href="https://courses.redteamleaders.com/" class="nav-cta">Access courses</a>
@@ -274,6 +275,22 @@
       </div>
     </section>
 
+    <section class="latest" id="research" aria-labelledby="research-title">
+      <div class="wrap">
+        <div class="section-row">
+          <h2 id="research-title" class="section-title">Latest research</h2>
+          <a href="/blog/" class="btn btn-line">All analysis</a>
+        </div>
+        <!-- BLOG:START -->
+        <ul class="post-list">
+          <li class="post-card"><a href="/blog/nemesiis-cve-2026-142748/"><p class="post-meta"><span class="post-cat">Vulnerability analysis</span><time datetime="2026-12-13">December 13, 2026</time></p><h2>NemesIIS (CVE-2026-142748): Pre-Auth RCE in IIS and ASP.NET, Exploited at Scale</h2><p class="post-card-dek">A single unauthenticated HTTP request runs code on default IIS servers with ASP.NET. Thousands of servers were compromised within 48 hours of the patch. Here is how it works, what attackers deployed, and how to hunt for it.</p><span class="card-cta">Read the analysis</span></a></li>
+          <li class="post-card"><a href="/blog/iis2bleed-cve-2026-145705/"><p class="post-meta"><span class="post-cat">Vulnerability analysis</span><time datetime="2026-12-12">December 12, 2026</time></p><h2>iis2bleed (CVE-2026-145705): How a 7.5 Info Leak Becomes RCE on IIS in 39 Requests</h2><p class="post-card-dek">A stale range count in the Windows HTTP kernel driver lets an unauthenticated request read past a cached file and return web.config, machineKey included. From there, one more request runs commands. Root cause, exploitation chain, detection and mitigation.</p><span class="card-cta">Read the analysis</span></a></li>
+          <li class="post-card"><a href="/blog/aspnet-machinekey-viewstate-rce/"><p class="post-meta"><span class="post-cat">Attack technique</span><time datetime="2026-12-11">December 11, 2026</time></p><h2>The machineKey Problem: Why a Leaked ASP.NET Key Is Remote Code Execution</h2><p class="post-card-dek">ViewState is a serialized object graph that the server deserializes on every postback. The only thing stopping an attacker from choosing that object is a signature. Here is why machineKey disclosure is an RCE class of its own, and what to do about it.</p><span class="card-cta">Read the analysis</span></a></li>
+        </ul>
+        <!-- BLOG:END -->
+      </div>
+    </section>
+
     <section class="services services-secondary" id="services" aria-labelledby="services-title">
       <div class="wrap">
         <h2 id="services-title" class="section-title">Services for companies</h2>
@@ -374,6 +391,7 @@
       <nav aria-label="Footer">
         <a href="https://courses.redteamleaders.com/">Access courses</a>
         <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
         <a href="/academy/">Academy</a>
         <a href="/#certifications">Certifications</a>
         <a href="/#labs">Labs subscription</a>
@@ -387,6 +405,6 @@
     </div>
   </footer>
 
-  <script src="/script.js?v=5" defer></script>
+  <script src="/script.js?v=6" defer></script>
 </body>
 </html>

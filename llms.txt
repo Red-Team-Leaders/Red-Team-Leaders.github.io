@@ -18,6 +18,16 @@
 - [Full catalog](https://redteamleaders.com/catalog/): 104 courses and labs, 40 certifications.
 - [Refunds and Returns Policy](https://redteamleaders.com/return-policy.html)
 
+## Research and blog
+
+Technical analysis of actively exploited vulnerabilities, with detection and mitigation guidance. Index: https://redteamleaders.com/blog/
+
+- [NemesIIS (CVE-2026-142748): Pre-Auth RCE in IIS and ASP.NET, Exploited at Scale](https://redteamleaders.com/blog/nemesiis-cve-2026-142748/): A single unauthenticated HTTP request runs code on default IIS servers with ASP.NET. Thousands of servers were compromised within 48 hours of the patch. Here is how it works, what attackers deployed, and how to hunt for it.
+- [iis2bleed (CVE-2026-145705): How a 7.5 Info Leak Becomes RCE on IIS in 39 Requests](https://redteamleaders.com/blog/iis2bleed-cve-2026-145705/): A stale range count in the Windows HTTP kernel driver lets an unauthenticated request read past a cached file and return web.config, machineKey included. From there, one more request runs commands. Root cause, exploitation chain, detection and mitigation.
+- [The machineKey Problem: Why a Leaked ASP.NET Key Is Remote Code Execution](https://redteamleaders.com/blog/aspnet-machinekey-viewstate-rce/): ViewState is a serialized object graph that the server deserializes on every postback. The only thing stopping an attacker from choosing that object is a signature. Here is why machineKey disclosure is an RCE class of its own, and what to do about it.
+- [NGINX2Shell (CVE-2026-123007): An 11-Year-Old HTTP/2 Bug That Reaches Code Execution](https://redteamleaders.com/blog/nginx2shell-cve-2026-123007/): An integer underflow in NGINX HTTP/2 flow control produces a negative buffer length that the TLS output path reads as enormous. The result is unauthenticated remote code execution in a web server that has shipped the bug since 2015.
+- [PHP2Shell (CVE-2026-109618, CVE-2026-109619): RCE in the Interpreter Itself](https://redteamleaders.com/blog/php2shell-cve-2026-109618/): Two memory safety flaws in the PHP engine allow unauthenticated remote code execution. Not in WordPress, not in a plugin, in PHP. Researchers demonstrated RCE against WordPress, Drupal and Joomla without touching application code.
+
 ## Open-source projects
 
 - [NeuroSploit](https://github.com/CyberSecurityUP/NeuroSploit): AI-powered penetration testing framework.
