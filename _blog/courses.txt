@@ -1,0 +1,144 @@
+courses|3e9e0212-81dc-49ed-9233-ec9ca894fc6a|AV/EDR Evasion Practical Techniques|Advanced techniques to bypass modern Antivirus and EDR solutions through real-world offensive development strategies.
+courses|9372210c-d41a-4893-b87c-ddf7076750e1|Introduction to Bug Bounty|Methods, recon and real-world vulnerabilities.
+courses|4cc576dd-934b-4289-a100-8a233fe07ef2|Introduction to Offensive Security with Artificial Intelligence|Learn how Artificial Intelligence can empower Red Team operations through automation, reconnaissance, and offensive simulation.
+courses|5ba830c2-0137-431a-8619-4370fc325b22|Foundations of Log Analysis for Cyber Defense|Learn to detect threats, understand system behavior, and respond to incidents through structured log analysis.
+courses|5c70d783-3353-4993-a600-29348cf3748a|Certified Red Team Leaders Professional|Master adversary emulation, C2 operations, evasion, Active Directory attacks, and full red team engagements from initial access to exfiltration.
+courses|ce82d160-2ef7-4f2c-8b15-e5ea742b1877|Introduction to Python for Offensive Security|Python fundamentals for building pentest tools, exploitation scripts, reconnaissance and automation.
+bundles|8dd28f64-afaf-4519-ae9e-dd88fba57ec9|Red Team Leaders Labs - Subscription|Hands-on labs to learn new skills in cybersecurity and technology, with new machines, materials and tools added over time.
+courses|112c82c5-933f-4a83-8bca-8c825b905309|Introduction to Python for Defensive Security|A hands-on introduction to automating defensive security tasks with Python.
+courses|1390aba4-3ad7-4ae2-8e2a-4575a821b0f7|Introduction to Red Team Operation Management|Planning, execution and coordination of offensive operations with a focus on real results.
+courses|e8bb66f3-4920-4694-8323-04795d7556be|Malware Analysis Introduction v1|Foundations, techniques, and operational relevance for Blue and Red Teams.
+courses|62c9b0f6-6a0a-488c-870b-4ca0ac754378|Offensive Development Introduction for Windows v1|Fundamentals of offensive development on Windows, including evasion techniques, API abuse, and shellcode execution.
+courses|e07e722b-642c-4191-b3a3-29cf39236968|OpSec Anonymity for Red Teams|Advanced operational security and digital anonymity for offensive security professionals.
+courses|998adff7-947b-479f-a375-40d9e86ff66e|Purple Team - Active Directory and AzureAD v1|Red teaming and blue teaming tactics for Active Directory and Azure AD.
+courses|96e8cffc-ac6e-4605-b7e1-39c6c26bd2e8|Windows API for Red Team Introduction|Windows API fundamentals for Red Team operations.
+courses|73d8fc3b-1322-4fda-a6e5-b2e6be0d08e3|Physical PenTest Fundamentals|Real-world techniques in social engineering, recon, and facility breach operations.
+courses|0137c6b2-3054-425e-895e-b3ccd77a943e|Active Directory ADCS - Labs|From zero to Domain Admin through Active Directory Certificate Services, hands-on ESC1 to ESC16 on a live Enterprise CA.
+courses|b81e7441-50ac-4453-97d1-f02b24d98e8a|Advanced AV/EDR Evasion Engineering|A deep dive into 100 techniques for bypassing modern endpoint security, from memory loaders to kernel-level stealth.
+courses|999de2ee-21a6-429b-9740-2c4f42a15953|Advanced Exploit Development|A comprehensive exploit development course covering x86, x64, and ARM architectures.
+courses|93d7f7d7-194b-4782-984b-25892894b447|Advanced C2 Development|Building modern command and control infrastructure.
+courses|180c168d-a587-4159-be2b-17f1ddd1848d|Advanced OSINT Mastery|From methodology to actionable intelligence.
+courses|838d3fe5-9e8d-4d6c-90f9-188557b4dd18|Aerospace Satellite Hacking|Advanced space systems, SDR signal intelligence and aerospace cybersecurity.
+courses|0ef9d60b-33ce-463f-97d2-b7a1ff5ebd11|Advanced Post-Exploitation Mastery Course|Complete red team penetration testing post-exploitation training.
+courses|6e309116-b030-46da-ae86-e10ae886f49d|AI Autonomous PenTest - Laboratory|A five-module, lab-driven course on autonomous AI penetration testing with NeuroSploit, ARTEX, Strix, and Claude Code.
+courses|1eab843d-878d-43fd-95c5-348f4a38a895|AI Offensive Security Lab|Exploiting vulnerabilities in LLMs.
+courses|c9482773-c70f-44a3-8a3a-ad295c3dfde2|AI Security Risk: From Foundations to Secure Operations|Risk, governance, identity, and secure operations for LLMs, agents, and copilots.
+courses|bb2cb793-6787-4622-97d9-234921f169e5|Android PenTesting Labs: Hack, Hook, Bypass|Hands-on challenges on real APKs: reverse engineering, Frida hooking, SSL-pinning and anti-Frida bypass, RASP bypass, mapped to OWASP Mobile Top 10 and MASVS/MASTG.
+courses|24f2bdcd-eebc-4035-9ff3-0d7c89f61dce|Artificial Intelligence Model Reverse Engineering|A hands-on course for security researchers, ML engineers, and AI auditors.
+courses|efc41b87-84e6-484a-a7e3-1f5567b9aba1|Artificial Intelligence Architecture and Security - Introduction|AI architecture, neural networks, embeddings, RAG, model alignment, and defense-in-depth controls for cloud AI systems.
+courses|23d85376-eeaf-43b6-a2a1-7cf1c366c701|Artificial Intelligence Research|From first principles to production: modern AI research and engineering.
+courses|58b8f369-575e-48c2-a036-dee2cc826b5b|Assembly Language x86/x64|Learn assembly language in different architectures.
+courses|eced6306-b938-475c-83a5-6718815da59e|ATM Penetration Testing Security Assessment|From ATM architecture to real-world attacks and defensive controls.
+courses|05ff0e46-bfce-42c6-96f6-4906fe1057e7|AV/EDR Evasion Practical Techniques 2.0|Windows internals, syscalls, EDR bypass, process injection and AI-powered adversarial testing.
+courses|99683993-775f-4dd4-88dd-3c7e9f9c8c6e|Biohacking Essentials|Optimize your body, mind, and performance with science and awareness.
+courses|a916394d-ff19-426c-897a-ecfd361626e1|Beacon Object File (BoF) - Development|Practical BOF development for modern C2 frameworks.
+courses|ff2bcfa3-a09f-4383-8b5b-336fe95d79d8|BreachYard: Red Team Lab AD + Linux|Active Directory and Linux attack chains for OSCP, OSEP, CRTP and CRTE preparation.
+courses|08228824-5a6e-425f-a367-3ca43785ead8|Breaking Containers: Offensive Kubernetes|From Linux primitives to full cluster compromise, attack and defense for GKE, EKS and AKS.
+courses|15dd049e-1ee6-4c77-a6cf-80568ea5d298|Building an Autonomous Offensive-Security Harness|Architecture, model routing, GraphRAG, evidence and validation for autonomous offensive security in Rust.
+courses|9963b449-1efb-4fef-a20e-3e2691a53ab2|Building Red Team Operations|Platform for building a red team operation and an introductory course.
+courses|bb112222-ef25-4aa3-9f92-226505b4258d|Certified Active Directory PenTest (CADP)|Explore vulnerabilities in an Active Directory infrastructure.
+courses|3f154aee-8a50-4dd0-9840-1e756dffb1fb|Building and Breaking Ransomware|Understanding modern ransomware through hands-on implementation, analysis, and detection.
+courses|14c9aab2-ddfc-430b-afe2-111fb7eb034a|Claude AI: From Zero to Expert|Master Claude to work, build and automate: from your first prompt to agents, integrations and security.
+courses|76172b63-32cd-4e3b-aaf9-6d3bf005348a|Certified LLM Security Professional and Expert - Course Preparation|CLLMSP and CLLMSE exam preparation.
+courses|2a412d31-a2e4-47ce-9709-14f711e1d53b|CSAM Combat Investigation Introduction|Techniques and tools for the detection, analysis, and prevention of child sexual abuse material.
+courses|2d5857fb-fc51-4795-91a4-d66e3c44880b|Complete Web Penetration Testing|From fundamentals to advanced exploitation and reporting.
+courses|57769428-efac-4b1d-b34f-99e4195fe1da|Cyber Security Architecture v1|How to design, review, implement, and communicate enterprise-grade security architectures across identity, networks, applications, cloud and operations.
+courses|67ee33ee-874c-40d1-b9dd-45d78a15b71b|Cyber Threat Intelligence|Building intelligence-driven defense programs.
+courses|1758c254-e0d4-4ab9-8881-e1cdd25480a1|Cybersecurity for Kids v1|Techniques for protecting children against cyber threats.
+courses|943d982c-75a1-4a65-8294-bcca522f5a27|Cybersecurity Fundamentals and Insights|A complete, career-oriented cybersecurity program.
+courses|2e3c407f-4102-4707-86cb-40b076702462|Dark and Deep Web Investigation - Advanced Course|Law enforcement intelligence-grade training program.
+courses|4c9f7032-4c68-4e0c-810a-02fb4b37fae0|Data Exfiltration - Red Team Operations|Data exfiltration techniques used in professional red team engagements.
+courses|6f9ffdad-c340-4062-a239-b3b9987b76e0|Data Science for Cybersecurity|From raw logs to detection, threat hunting, and program strategy.
+courses|5515de7f-1483-4a7e-8a93-c11e2a7955fb|Digital Forensics and Incident Investigation|Professional DFIR training program.
+courses|145800fc-f504-436e-97de-c643b6e2e43c|Digital Protection Introduction|Combating cyberbullying and internet exposure.
+courses|ee129af3-691b-4149-bcb1-a4b889d63054|EDR Internals for Evasion|Understanding EDR architecture and learning evasion techniques.
+courses|9c796b3d-e264-4369-b5a2-63e1be50c959|Evasion Techniques Database|Source code collection to use as a basis for building more sophisticated evasion techniques.
+courses|94b745bc-231a-47f1-aa71-191bf7fd9adb|Game Anti-Cheat Evasion|Basic anti-cheat evasion techniques to start your research.
+courses|e5be282a-8880-46a0-ba88-01970bf4d0aa|Geolocation OSINT Fundamentals|Turn photos and videos into defensible geolocation intelligence through OSINT, GEOINT, metadata analysis and cross-source validation.
+courses|ea7ec012-9626-4617-b41f-6035a880abb2|GRC - The Complete Practitioner Course|Governance, risk and compliance for practitioners.
+courses|1eb57ec7-ae7a-4f24-9abc-8fa11483df71|Hardware Hacking Introduction|Embedded security, side-channel analysis, and RF exploitation.
+courses|a75c41eb-a725-4834-b188-da837cbbff88|ICS/SCADA Cybersecurity|Protecting industrial systems, processes, and critical infrastructure from cyber threats.
+courses|08500f44-7c39-4ff0-8753-8f2ff474db8d|Healthcare Hacking Introduction|Offensive and defensive security strategies for medical environments.
+courses|d443da69-2ed6-4075-aaf8-264cf534deda|Initial Access Adversary Simulation|Understanding, simulating and defending against modern initial access operations.
+courses|a56478df-23c7-44d5-9443-e989735f0182|Intelligence and Counterintelligence Introduction|Basic concepts of intelligence and counterintelligence.
+courses|c70481ef-a140-44f3-bd5b-6dd976476392|Intermediate Malware Analysis Course|From static and dynamic analysis to operational detections.
+courses|c9ed9c75-911b-437b-98bb-648671b74759|Investigative OSINT for Journalists|International open-source investigation with defensible methodology, verifiable evidence and source protection.
+courses|03a1d6df-7faa-4b57-8c82-c08aff23b6ba|iOS and macOS Internals|Kernel, memory and system architecture deep dive.
+courses|3564d662-742b-4d90-ade9-c78f3b8d9b2a|Linux Engineering: From First Command to Kernel Developer|From beginner to kernel developer and system architect.
+courses|c33e6981-29ca-4671-a714-6a0162dfbd7f|Linux Kernel Programming and Rootkits|Understanding the architecture and extensibility of the Linux kernel.
+courses|b62dab49-610f-4db6-aede-6e1837cbb2fb|Malware Analysis Lab: Windows, Linux and macOS|PE, ELF and Mach-O triage, malicious documents, sandbox automation, Zeek analytics, memory forensics with Volatility, BYOVD and cloud pivot hunting.
+courses|aed5f809-4f72-4913-8460-86ff87ac4796|Living Off The Land Mastery|Malwareless tradecraft.
+courses|5e4a0747-a294-47b8-af3a-3924420f3571|Malware Analysis Professional|Advanced malware analysis, reverse engineering, and threat intelligence training.
+courses|91179541-c4cd-49dc-a203-98d02f9eb64e|Master in Prompt Engineering and AI|Complete professional course, from zero to mastery.
+courses|ce35c652-b617-4dc7-9ff5-e8b869c36a64|Mastering IDA Pro: A Complete Reverse Engineering Course|From bytes to understanding.
+courses|833b1972-939d-4727-a658-a91ac3131ccb|Mastering Pentest and Red Team Report Writing|Learn how to build more robust reports.
+courses|e0e1c490-7e21-4fcf-bfc8-ae8f7fc5486b|NeuroSploit Introduction - AI Offensive Harness|Install, configure and operate NeuroSploit, the autonomous multi-model pentesting harness, in 15 hands-on lessons.
+courses|d04c1927-ded8-455e-84c5-ae654555b690|Offensive Agent AI Course|Basic concepts of using AI agents for pentesting on Kali Linux.
+courses|9235c68d-1db9-4bc0-b293-8de0fa53dbb1|Medical Device Penetration Testing|From fundamentals to advanced exploitation of connected medical systems.
+courses|9816d008-dd73-4949-a9f6-98aed057a2f3|Offensive Identity and Access Management (IAM) Exploitation|Credential attacks, federation exploitation, cloud IAM abuse, and post-exploitation persistence.
+courses|95f91681-f574-44c0-96e8-6fabea4e6bbc|Offensive Memory Exploitation|Simple techniques for exploring memory.
+courses|44416a88-fcd2-476e-8afb-f9cdafd33784|Offensive Security Development Professional|Practical skills in malware development, evasion, and red team tooling.
+courses|549ea4c3-7a0b-466b-aeb8-3a65b714d729|OSINT for Discord Introduction|OSINT, digital forensics, and online-harm investigation.
+courses|2677dafb-a58e-4d13-9324-6acac0bb40f1|Penetration Testing with Kali Linux 1.0|From Linux fundamentals to AI red teaming, exploit development, and the OSCP path.
+courses|c60515ff-24a2-4603-b40c-c676a5f97ea3|Pivoting Challenge #1|Simple exploration and pivoting challenge.
+courses|e5b4923b-b923-4615-b217-75a6d99cfc71|Offensive Smart Contracts and Web3 Security|From token internals to advanced DeFi exploitation.
+courses|a9f0a8a9-f031-4b17-a5eb-03aba352be39|Python Coding with Minecraft for Kids|Learn Python basics by making things happen inside Minecraft.
+courses|fb78b449-de49-45c4-8493-9e2610937ff4|Process Injection Techniques in Windows|Learn the main process injection techniques.
+courses|ed7dd821-207d-4ce9-a088-91f904ef8692|Red Team Leaders - Books|The long career in cybersecurity.
+courses|9cb005b1-8839-47cf-84eb-773f82f56c98|Reverse Engineering for Beginners|Basic and introductory reverse engineering techniques.
+courses|15f7e280-1d4e-4a09-befb-1f9901943f97|Reverse Engineering Labs|Train your reverse engineering skills.
+courses|3a826ce5-3683-43a9-890c-4399d3b234c0|Rust Offensive Development|From Windows internals to full RAT and C2 infrastructure with Rust.
+courses|9bd35c00-84ff-4246-a232-210a58e0c135|Rust Programming Mastery|From basics to systems programming.
+courses|4d70f388-ca16-4bfe-a97e-3a2dd9f01d06|Security Code Review and White Box Testing|From source code analysis to secure application design.
+courses|c14b2eb7-47e3-473b-aba5-ed923c28682d|Spear-Phishing and OpSec Techniques|Advanced tradecraft in spear-phishing and operator OpSec, from initial access to long-term persistence.
+courses|60f2eb1e-7511-4358-9a9e-3f0ab3e5a77c|SQL Injection - Challenge 1|Chain web vulnerabilities from SQL injection to root access.
+courses|27ecef33-ff9c-4385-92a5-c96f5247d9c3|The Metasploit Masterclass|From zero to professional.
+courses|753b4c14-bf8f-4bc9-8e4b-a94590b64625|System One Security: Building Typed AI Decision Layers with JEV and Laya|From free-form judgment to auditable, scope-enforced autonomous pentesting.
+courses|e79d5f5c-181d-4a90-bedd-58d3320eabf3|Web Browser for Hacking|Chromium-based vulnerability exploitation.
+courses|ba24b200-1dec-4005-a851-a1dda1703344|Windows Drivers and Kernel Exploitation Professional|BYOVD attacks, Windows kernel exploitation, driver reverse engineering, and advanced red team techniques.
+courses|04af0265-ccc0-4ef2-b3c1-274929ada6e4|Windows Kernel Debugging with WinDbg|Build Windows labs, reverse engineer Rust binaries, defeat anti-debugging, analyze drivers and root-cause BSODs.
+courses|69e7984c-a1ce-48e5-b7fc-bd2a2aa6f189|Windows Kernel Exploitation Introduction v1|Techniques, mitigations, and responsible practice for Windows kernel research.
+courses|3488bfd3-025e-48c5-b776-3061f77a5f05|Windows Internals and API v1|NT structures, syscalls, hooks, and the layers between.
+courses|cf35cb4f-0929-4663-b807-1938782a9b76|XSS Labs v1|Develop skills by exploring XSS challenges.
+courses|4451276a-7955-495f-b6c5-cbf091810e06|ZeroDay Lab: Vulnerability Research and Exploit Development|Hands-on Linux and Windows labs: map the attack surface, build the exploit, prove impact, and disclose responsibly.
+courses|884e3471-6a52-4c44-9009-3b9f505140e2|Yen Language Programming for Beginners|Learn the basics of the new Yen programming language.
+exams|332cc606-fa20-42dd-9750-b25e8c59ad35|Certified Artificial Intelligence PenTest Junior (CAIPJ)|Hands-on LLM exploitation.
+exams|324b5642-2e16-42c0-a333-007f619a9842|Certified Application Security Professional (CASP)|Comprehensive application security skills assessment.
+exams|0569a2fe-476e-4810-a271-a64197d7917b|Certified Artificial Intelligence PenTest Professional (CAIPP)|30 hands-on challenges across LLM applications, autonomous agents, ML models and the AI supply chain.
+exams|ae5223e1-d937-40b6-8fc2-528b8046d854|Certified Cyber Security Junior Practitioner (CCSJP)|The practical entry point to a career in cyber security.
+exams|67541d3c-ab22-4810-8f59-b5cca907bdf7|Certified Artificial Intelligence Security Architect (CAISA)|Prove you can architect AI systems that survive prompt injection, tool abuse and data exfiltration.
+exams|c4655ba3-b707-43ea-a6fd-e5db25169af0|Certified Artificial Intelligence Security Risk (CAISR)|Security architecture, governance, risk management, and defensive practices across the AI system lifecycle.
+exams|0400013e-0233-4a04-b705-8bce7dc94228|Certified C++ Practitioner Professional (CCPP)|Professional certification in modern C++ programming.
+exams|c9e6dd5d-1244-418d-b23f-9684a4138600|Certified Client Browser Exploitation (CCBE)|Create your own vulnerability exploitation extension.
+exams|9dc83769-63d0-4972-9ac0-de45d6bb4c65|Certified Encryption and Cryptography Beginners (CECB)|Foundational encryption and cryptography concepts.
+exams|dea865ef-8649-4a4a-8002-83a725f7338d|Certified Exploit Development Specialist (CEDS)|Advanced Windows user-mode exploit engineering and mitigation bypass.
+exams|ae6b1707-9deb-4c65-a7be-987883cdf0fd|Certified GRC Professional (CGRCP)|Governance, risk, and compliance foundations for modern organizations.
+exams|b7ef0e4f-b6af-4b8a-8cfe-8ee1fa1b08f6|Certified Game Hacking Engineer (CGHE)|Practical game hacking, reverse engineering and trainer development.
+exams|ba131cb2-398f-425c-8d85-a460ebe38c3c|Certified Human Risk Management Practitioner (CHRMP)|Measuring, governing and reducing human-centric cyber risk.
+exams|b442ad36-44fe-4b6f-99f5-fd6f7ddbb4b4|Certified Cybersecurity Educator Professional (CCEP)|Certification for cybersecurity educators.
+exams|acc0f465-16db-4453-a117-731e1e2da686|Certified Human Trafficking Awareness Professional (CHTAP)|Building awareness, strengthening prevention, protecting lives.
+exams|21f669cb-8f17-4d18-8a7c-a34c055aee85|Certified LLM Security Professional (CLLMSP)|LLM risk, governance and defense.
+exams|73c286aa-2944-4f26-82ba-0ca14a05a4b7|Certified LLM Security Expert (CLLMSE)|Prove you can secure AI systems.
+exams|2e403f52-c290-4996-bb8f-d1a86d5f9061|Certified Linux Fundamentals Practitioner (CLFP)|Hands-on Linux fundamentals through practical command-line challenges.
+exams|d4c78e01-ef8d-474a-92ea-e617b1be7e01|Certified Malware Analysis Beginners (CMAB)|Fundamentals of static, dynamic and behavioral malware analysis.
+exams|367d5dac-1158-4c06-9e69-df49f60c095b|Certified Malware Analysis Professional (CMAP)|Reverse engineering, attribution and threat reporting of real-world APT malware.
+exams|96369c0d-bc61-4f20-a66c-edeac7a88c51|Certified Red Team Engineer Development (CRTED)|Develop your own practical tools for Red Team operations.
+exams|2be49538-14af-417b-9ac6-c68d84d23955|Certified Network Security Fundamentals (CNSF)|Fundamentals of network protocols and security.
+exams|23816125-21b4-4b74-aaaf-438080442945|Certified OSINT Research Analyst (CORA)|Professional certification in open source intelligence and digital investigation.
+exams|bb7cea7b-351b-4c27-be70-83005a597f81|Certified Mobile Android PenTest Junior (CMAPJ)|Android application security through hands-on exploitation of a vulnerable app.
+exams|f1227a83-d041-4949-a3c6-9c5411ceb1ee|Certified Offensive Windows API (COWA)|Low-level Windows API with hands-on offensive development.
+exams|c09a6099-0bc8-4eb4-a4b1-c08d07bb8242|Certified Red Team Operations Management (CRTOM)|Advanced red team operations governance.
+exams|8893f7d1-b670-45b6-9f74-fc893d51645f|Certified Reverse Engineering Beginners v1 (CREB)|Practical exam on Windows PE, debugging and runtime analysis.
+exams|6eb49bfa-7a61-491d-88f4-0b282fae6b20|Certified RTL Digital Forensic Analyst (CRDFA)|Digital forensics, incident response and OSINT in real-world investigations.
+exams|2ac04af1-7e6e-46eb-8f94-a9716bd26e4f|Certified Security Agent-Harness Engineer (CSAHE)|Build and operate autonomous LLM agents that do real cybersecurity work, safely.
+exams|416c7204-6d1c-446d-89a7-00c2a00c9002|Certified Red Team Operations Planning (CRTOP)|Strategic adversary emulation and red team mission planning.
+exams|8a610af8-ba8c-478e-b863-2c48a7479a8e|Certified Security Artificial Intelligence Programming (CSAIP)|Defend LLM-powered applications against the OWASP Top 10 for LLMs.
+exams|1879a63b-21da-489a-ac5a-687618e8d5d0|Certified Reverse Engineering Professional (CREP)|PE and ELF, packers, VMs, crypto protocols and cross-binary correlation.
+exams|24a0c3a8-4bb0-458a-90da-4d62d11ef831|Certified Security Code Review Beginners (CSCRB)|Practical secure coding and code review for beginners.
+exams|682e56bf-1ddb-4004-8d59-58096a0dfff2|Certified SIEM Log Analysis (CSLA)|Hands-on detection and investigation with SIEM logs.
+exams|ab2b3b9d-3bf7-4cd2-81b5-01f97a69e54b|Certified SOC Analyst Fundamentals (CSOCF)|The fundamentals certification for SOC analysts.
+exams|a6ea30bb-d69b-4013-a06c-678bd246399c|Certified Threat Hunting and Incident Response I (CTHIRI)|A hands-on, vendor-neutral blue team certification.
+exams|92f9ada1-f557-450f-a21f-8ae56c42bb0f|Certified Threat Intelligence Governance Analyst (CTIGA)|Bridging threat intelligence, governance and strategic decision-making.
+exams|83510c76-7d7d-40db-bf5f-9f88984c29f8|Certified Web API PenTest Junior (CWAPJ)|Hands-on API hacking exam for junior pentesters.
+exams|d6e3b804-fbfa-43a1-95f3-f5b616c98bee|Certified Web API PenTest Professional (CWAPP)|Hands-on API hacking exam for professional pentesters.
+exams|6dd6c07f-b8f5-49a5-aa0c-6e4da3fe1819|Certified Windows Drivers Exploitation v1 (CWDE)|Practical Windows drivers exploitation.
