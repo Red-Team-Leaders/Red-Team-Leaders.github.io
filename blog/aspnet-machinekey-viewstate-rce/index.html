@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The machineKey Problem: Why a Leaked ASP.NET Key Is Remote Code Execution | Red Team Leaders</title>
+  <meta name="description" content="ViewState is a serialized object graph that the server deserializes on every postback. The only thing stopping an attacker from choosing that object is a signature. Here is why machineKey disclosure is an RCE class of its own, and what to do about it.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://redteamleaders.com/blog/aspnet-machinekey-viewstate-rce/">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Red Team Leaders">
+  <meta property="og:title" content="The machineKey Problem: Why a Leaked ASP.NET Key Is Remote Code Execution | Red Team Leaders">
+  <meta property="og:description" content="ViewState is a serialized object graph that the server deserializes on every postback. The only thing stopping an attacker from choosing that object is a signature. Here is why machineKey disclosure is an RCE class of its own, and what to do about it.">
+  <meta property="og:url" content="https://redteamleaders.com/blog/aspnet-machinekey-viewstate-rce/">
+  <meta property="og:image" content="https://redteamleaders.com/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="The machineKey Problem: Why a Leaked ASP.NET Key Is Remote Code Execution | Red Team Leaders">
+  <meta name="twitter:description" content="ViewState is a serialized object graph that the server deserializes on every postback. The only thing stopping an attacker from choosing that object is a signature. Here is why machineKey disclosure is an RCE class of its own, and what to do about it.">
+  <meta name="twitter:image" content="https://redteamleaders.com/assets/og-image.png">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/assets/favicon.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=6">
+
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BlogPosting",
+   "@id": "https://redteamleaders.com/blog/aspnet-machinekey-viewstate-rce/#article",
+   "headline": "The machineKey Problem: Why a Leaked ASP.NET Key Is Remote Code Execution",
+   "description": "ViewState is a serialized object graph that the server deserializes on every postback. The only thing stopping an attacker from choosing that object is a signature. Here is why machineKey disclosure is an RCE class of its own, and what to do about it.",
+   "datePublished": "2026-12-11",
+   "dateModified": "2026-12-11",
+   "inLanguage": "en",
+   "url": "https://redteamleaders.com/blog/aspnet-machinekey-viewstate-rce/",
+   "image": "https://redteamleaders.com/assets/og-image.png",
+   "articleSection": "Attack technique",
+   "keywords": "machineKey, ViewState deserialization, ASP.NET RCE, validationKey, decryptionKey, ysoserial.net, CVE-2020-0688, ASP.NET security",
+   "author": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/",
+    "logo": {
+     "@type": "ImageObject",
+     "url": "https://redteamleaders.com/assets/logo.png"
+    }
+   },
+   "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://redteamleaders.com/blog/aspnet-machinekey-viewstate-rce/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Home",
+     "item": "https://redteamleaders.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Blog",
+     "item": "https://redteamleaders.com/blog/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "The machineKey Problem: Why a Leaked ASP.NET Key Is Remote Code Execution",
+     "item": "https://redteamleaders.com/blog/aspnet-machinekey-viewstate-rce/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "What is an ASP.NET machineKey?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The machineKey is a configuration element holding the validationKey and decryptionKey used to sign and encrypt ViewState, forms authentication tickets and other ASP.NET state. It can be set explicitly in web.config or generated automatically per application."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Why does a leaked machineKey lead to remote code execution?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "ViewState is a serialized .NET object graph that the server deserializes on every postback. The validationKey signature is what prevents tampering. With the key, an attacker signs a malicious object graph that the framework deserializes before application code runs, producing code execution as the application pool identity."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How do I rotate a machineKey?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Generate new validationKey and decryptionKey values, deploy them consistently across every server in the farm, and recycle the application pools. All existing ViewState and authentication cookies become invalid, so users have to sign in again."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does ViewState encryption prevent this attack?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Encryption raises the bar but does not remove it, because the decryptionKey typically leaks from the same place as the validationKey. Defense in depth means short key lifetimes, per-application keys, and ViewStateUserKey where applicable."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Red Team Leaders home">
+        <img src="/assets/logo-mark.png" alt="" width="40" height="40" class="brand-mark">
+        <span class="brand-name">Red Team Leaders</span>
+      </a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <a href="/#courses">Courses</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/#services">Services</a>
+        <a href="/#contact">Contact</a>
+        <a href="https://courses.redteamleaders.com/" class="nav-cta">Access courses</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <div class="wrap post-head">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a> <span>/</span> <a href="/blog/">Blog</a> <span>/</span> <span>Attack technique</span>
+        </nav>
+        <p class="post-meta"><span class="post-cat">Attack technique</span><time datetime="2026-12-11">December 11, 2026</time><span>6 min read</span></p>
+        <h1 class="post-title">The machineKey Problem: Why a Leaked ASP.NET Key Is Remote Code Execution</h1>
+        <p class="post-dek">Every ASP.NET Web Forms request carries a serialized object that the server will deserialize and trust. The signature is the entire security boundary. Leak the key and the boundary is gone, which is why <strong>machineKey disclosure</strong> keeps turning information leaks into full compromise.</p>
+      </div>
+
+      <div class="wrap post-body">
+<aside class="takeaways" aria-labelledby="takeaways-title"><h2 id="takeaways-title">Key takeaways</h2><ul><li>ViewState is a serialized .NET object graph sent to the client and deserialized by the server on every postback.</li><li>A signature computed with the validationKey is what stops tampering. Disclosure of that key converts any ASP.NET Web Forms endpoint into deserialization RCE.</li><li>The tooling to build the payloads is public and mature, so key disclosure is weaponized within minutes of being found.</li><li>Keys leak through configuration disclosure, source backups, repositories, shared farm configuration, hardcoded vendor defaults, and now memory disclosure bugs such as iis2bleed.</li><li>Patching the bug that leaked the key does not invalidate the key. Rotation is a separate, mandatory step that most incident response plans forget.</li></ul></aside>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#what-viewstate-actually-is">What ViewState actually is</a></li><li><a href="#what-happens-when-they-do">What happens when they do</a></li><li><a href="#how-keys-leak">How keys leak</a></li><li><a href="#why-information-disclosure-is-the-wrong-triage-label">Why &quot;information disclosure&quot; is the wrong triage label</a></li><li><a href="#defending">Defending</a></li><li><a href="#the-short-version">The short version</a></li></ol></nav>
+<p>There is a category of vulnerability that security teams consistently underrate, because the CVE describing it says &quot;information disclosure&quot; and the CVSS vector shows no integrity impact. The leaked data is a cryptographic key, and the key is the only thing standing between an attacker and arbitrary deserialization.</p>
+<p>In ASP.NET that key is the <code>machineKey</code>, and understanding why its disclosure is equivalent to remote code execution changes how you triage an entire class of bugs.</p>
+<h2 id="what-viewstate-actually-is">What ViewState actually is</h2>
+<p>ASP.NET Web Forms needs to preserve control state across stateless HTTP requests. Its answer is ViewState: the server serializes the page&#x27;s object graph, base64 encodes it, and places it in a hidden field named <code>__VIEWSTATE</code>. The browser posts it back, and the server deserializes it to rebuild the page.</p>
+<p>Read that again with an attacker&#x27;s eyes. The client holds a serialized .NET object graph, and the server will deserialize it on the next request.</p>
+<p>.NET deserialization of attacker-controlled types is a well-understood path to code execution. Certain type graphs execute code as a side effect of being reconstructed, and public tooling has automated the construction of those graphs for years. It is a solved problem on the offensive side.</p>
+<p>The only control preventing it is a Message Authentication Code appended to the ViewState and computed with the <code>validationKey</code>. The server verifies the MAC before deserializing. Tamper with the payload without the key and validation fails.</p>
+<p>So the security of ASP.NET Web Forms deserialization reduces to one proposition: the attacker does not know the <code>validationKey</code>.</p>
+<h2 id="what-happens-when-they-do">What happens when they do</h2>
+<p>With the key, the attacker generates a serialized payload that executes a command, signs it correctly, and submits it as <code>__VIEWSTATE</code>. The server validates the signature, concludes the data is authentic, and deserializes it.</p>
+<p>Three properties make this devastating:</p>
+<p><strong>It runs before application code.</strong> Deserialization happens during page initialization. Authentication checks, authorization attributes and input validation in the application never execute. A login page is as exploitable as an admin panel.</p>
+<p><strong>It leaves little behind.</strong> The request looks like a legitimate postback. Status code 200, normal content type, no obviously malicious path. Detection has to come from process lineage, not from request inspection.</p>
+<p><strong>It executes as the application pool identity.</strong> That account has access to the application&#x27;s configuration, its database connection strings and its file system. From there, local privilege escalation tooling for app pool identities is mature and widely used.</p>
+<p>The canonical historical example is CVE-2020-0688 in Microsoft Exchange Server, where every installation shipped with the same static <code>validationKey</code>. One authenticated request to the Exchange Control Panel produced SYSTEM-level code execution, and the flaw was exploited widely for years after the patch because the underlying key never changed on unpatched systems.</p>
+<h2 id="how-keys-leak">How keys leak</h2>
+<p>The attack is only as common as the disclosure paths, and there are more of them than most teams track.</p>
+<p><strong>Configuration disclosure.</strong> Any bug that returns <code>web.config</code> returns the key. Path traversal, backup files left in the webroot (<code>web.config.bak</code>, <code>web.config.old</code>), misconfigured request filtering, archive files containing a deployment.</p>
+<p><strong>Memory disclosure.</strong> This is the newest and least expected route. <a href="/blog/iis2bleed-cve-2026-145705/">iis2bleed</a>, CVE-2026-145705, is an out-of-bounds read in the Windows HTTP kernel driver that returns memory adjacent to a cached file. On IIS, that adjacent memory can be <code>web.config</code>. Microsoft scored it 7.5 with no integrity impact. The researchers chained it to code execution in 39 requests.</p>
+<p><strong>Source control.</strong> Keys committed to repositories, including private ones that later become public, and including the full history after someone &quot;removed&quot; the key in a later commit.</p>
+<p><strong>Shared farm configuration.</strong> Web farms need a consistent <code>machineKey</code> across nodes so that ViewState and authentication cookies work behind a load balancer. That requirement means one key protects many servers, and compromise of the least important node compromises all of them.</p>
+<p><strong>Vendor defaults.</strong> Products that ship a fixed key in their default configuration, which turns one leaked key into a vulnerability in every deployment of that product.</p>
+<p><strong>Post-exploitation harvesting.</strong> During the <a href="/blog/nemesiis-cve-2026-142748/">NemesIIS</a> exploitation wave in December 2026, operators specifically searched compromised hosts for <code>machineKey</code> values, using <code>reg query</code> against ASP.NET key paths, <code>appcmd list config</code>, <code>aspnet_regiis -pd</code> and plain <code>findstr</code>. A separate campaign loaded a small .NET DLL in memory on RD gateways for the sole purpose of extracting machine keys.</p>
+<p>That last pattern is the one to internalize. Attackers now treat the <code>machineKey</code> as a persistence mechanism. It survives your patching, it survives your reboot, and it keeps working until somebody rotates it.</p>
+<h2 id="why-information-disclosure-is-the-wrong-triage-label">Why &quot;information disclosure&quot; is the wrong triage label</h2>
+<p>Consider how these two advisories get handled in a typical vulnerability management process:</p>
+<div class="table-wrap"><table><thead><tr><th></th><th>Advisory A</th><th>Advisory B</th></tr></thead><tbody><tr><td>Title</td><td>Remote code execution</td><td>Information disclosure</td></tr><tr><td>CVSS</td><td>9.8</td><td>7.5</td></tr><tr><td>Integrity impact</td><td>High</td><td>None</td></tr><tr><td>Typical SLA</td><td>72 hours</td><td>30 days</td></tr><tr><td>Actual outcome</td><td>Code execution</td><td>Code execution</td></tr></tbody></table></div>
+<p>Advisory B is iis2bleed. The CVSS vector is a correct description of the primitive and a misleading description of the risk, because the score cannot encode what the leaked bytes happen to be.</p>
+<p>The fix for this is not to argue with CVSS. It is to add a triage question to your process: <strong>does this disclose cryptographic material?</strong> If yes, the vulnerability inherits the severity of whatever that material protects, and it carries a mandatory rotation step that a pure RCE does not.</p>
+<h2 id="defending">Defending</h2>
+<p><strong>Rotate after any suspected exposure.</strong> This is the step that gets skipped. Patching closes the leak. It does not revoke the key. If a host was exposed to a configuration or memory disclosure bug before patching, rotate.</p>
+<p>Rotation means generating fresh <code>validationKey</code> and <code>decryptionKey</code> values, deploying them consistently to every node in the farm, and recycling application pools. All existing ViewState and authentication cookies become invalid, so plan for users to sign in again. That minor disruption is the entire cost of invalidating an attacker&#x27;s persistence.</p>
+<p><strong>Prefer auto-generated keys where you can.</strong> An application using auto-generated per-application keys does not have the key sitting in <code>web.config</code> waiting to be disclosed. This is not always possible, since web farms and some products require explicit keys, but where it is possible it removes the most common disclosure path outright. It is also why iis2bleed does not reach applications relying on auto-generated keys.</p>
+<p><strong>Scope keys to applications.</strong> One key per application, not one key for the estate. This limits blast radius to a single application rather than every site on the farm.</p>
+<p><strong>Keep ViewState encryption on and add ViewStateUserKey.</strong> Encryption does not solve the problem, because the <code>decryptionKey</code> usually leaks alongside the <code>validationKey</code>. <code>ViewStateUserKey</code>, where the application supports it, ties ViewState to a user session and raises the cost of a generic replay.</p>
+<p><strong>Treat <code>web.config</code> as a secret.</strong> Deny <code>.config</code> and backup extensions at the request filtering layer, keep configuration out of the webroot where the architecture allows, and move high-value secrets into a secret manager rather than the file.</p>
+<p><strong>Detect the aftermath.</strong> Since the malicious request looks legitimate, build detection on what happens next. An IIS worker spawning a child process is the signal:</p>
+<figure class="code"><pre><code>w3wp.exe -&gt; cmd.exe
+w3wp.exe -&gt; powershell.exe
+w3wp.exe -&gt; any process not part of normal compilation
+
+Normal and expected:
+w3wp.exe -&gt; csc.exe / vbc.exe   (ASP.NET dynamic compilation)</code></pre></figure>
+<p>The compiler children are legitimate, which is exactly why attackers have used them for cover. Alert on the rest, and on compiler invocations that correlate with unusual request paths.</p>
+<p>Also monitor for key discovery activity on your IIS hosts, because it indicates a compromise already in progress:</p>
+<figure class="code"><pre><code>reg query ... \ASP.NET\AutoGenKeys
+appcmd list config
+aspnet_regiis -pd
+findstr machineKey | validationKey | decryptionKey</code></pre></figure>
+<p>Any of these running under <code>w3wp.exe</code> is an incident.</p>
+<h2 id="the-short-version">The short version</h2>
+<p>ViewState hands a serialized object graph to the client and trusts a signature to get it back unmodified. The <code>machineKey</code> is that trust. Treat it as the credential it is: scope it narrowly, keep it out of files that can be disclosed, rotate it on any suspicion of exposure, and raise the triage severity of every bug that can read it.</p>
+<p>The December 2026 IIS vulnerabilities made this concrete at scale. Thousands of servers were compromised, and on a meaningful share of them the attackers&#x27; first priority was not a webshell. It was the key.</p>
+<section class="sources"><h2 id="sources">Sources</h2><ol><li><a href="https://learn.microsoft.com/en-us/previous-versions/dotnet/netframework-4.0/w8h3skw9(v=vs.100)" target="_blank" rel="noopener nofollow">Microsoft documentation, machineKey element</a></li><li><a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2020-0688" target="_blank" rel="noopener nofollow">Microsoft Security Update Guide, CVE-2020-0688</a></li><li><a href="https://iis2bleed.com/" target="_blank" rel="noopener nofollow">iis2bleed.com</a></li></ol></section>
+<aside class="byline"><p><strong>Red Team Leaders Research</strong></p><p>We run AI-powered penetration tests and teach offensive security to more than 120,000 students. This analysis is built from the vendor advisories and primary research listed above. It is written for defenders and authorized testers.</p></aside>
+      </div>
+
+      <div class="wrap">
+<section class="post-cta"><h2>Train on this</h2><p>Red Team Leaders Academy turns the techniques in this analysis into hands-on labs. More than 120,000 students train with us.</p><ul class="course-cards"><li><a href="https://courses.redteamleaders.com/courses/2d5857fb-fc51-4795-91a4-d66e3c44880b"><span class="course-kind">Course</span><h3>Complete Web Penetration Testing</h3><p>From fundamentals to advanced exploitation and reporting.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/bb112222-ef25-4aa3-9f92-226505b4258d"><span class="course-kind">Course</span><h3>Certified Active Directory PenTest (CADP)</h3><p>Explore vulnerabilities in an Active Directory infrastructure.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/exams/324b5642-2e16-42c0-a333-007f619a9842"><span class="course-kind">Certification</span><h3>Certified Application Security Professional (CASP)</h3><p>Comprehensive application security skills assessment.</p><span class="card-cta">Open on the course platform</span></a></li></ul><a href="https://courses.redteamleaders.com/" class="btn btn-black btn-xl">Access all courses</a></section>
+<section class="related"><h2>More research</h2><ul class="cat-list"><li class="cat-item"><a href="/blog/nemesiis-cve-2026-142748/"><h3>NemesIIS (CVE-2026-142748): Pre-Auth RCE in IIS and ASP.NET, Exploited at Scale</h3><p>A single unauthenticated HTTP request runs code on default IIS servers with ASP.NET. Thousands of servers were compromised within 48 hours of the patch. Here is how it works, what attackers deployed, and how to hunt for it.</p></a></li><li class="cat-item"><a href="/blog/iis2bleed-cve-2026-145705/"><h3>iis2bleed (CVE-2026-145705): How a 7.5 Info Leak Becomes RCE on IIS in 39 Requests</h3><p>A stale range count in the Windows HTTP kernel driver lets an unauthenticated request read past a cached file and return web.config, machineKey included. From there, one more request runs commands. Root cause, exploitation chain, detection and mitigation.</p></a></li><li class="cat-item"><a href="/blog/nginx2shell-cve-2026-123007/"><h3>NGINX2Shell (CVE-2026-123007): An 11-Year-Old HTTP/2 Bug That Reaches Code Execution</h3><p>An integer underflow in NGINX HTTP/2 flow control produces a negative buffer length that the TLS output path reads as enormous. The result is unauthenticated remote code execution in a web server that has shipped the bug since 2015.</p></a></li></ul></section>
+      </div>
+    </article>
+
+  </main>
+
+  <a href="https://courses.redteamleaders.com/" class="sticky-cta">Access courses</a>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a href="/" class="brand brand-footer" aria-label="Red Team Leaders home">
+          <img src="/assets/logo-full.png" alt="Red Team Leaders, Cybersecurity Training" width="240" height="80" class="footer-logo">
+        </a>
+        <p class="footer-note">AI-powered offensive security and education.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://courses.redteamleaders.com/">Access courses</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/academy/">Academy</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs subscription</a>
+        <a href="/#services">Services</a>
+        <a href="https://github.com/CyberSecurityUP">GitHub</a>
+        <a href="/return-policy.html">Refunds and Returns Policy</a>
+      </nav>
+    </div>
+    <div class="wrap footer-legal">
+      <p>&copy; <span id="year">2026</span> Red Team Leaders. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="/script.js?v=6" defer></script>
+</body>
+</html>
