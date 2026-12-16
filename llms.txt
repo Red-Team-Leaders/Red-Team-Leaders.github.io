@@ -15,7 +15,7 @@
 ## Academy
 
 - [Academy overview](https://redteamleaders.com/academy/): tracks, live labs and how to start.
-- [Full catalog](https://redteamleaders.com/catalog/): 104 courses and labs, 40 certifications.
+- [Full catalog](https://redteamleaders.com/catalog/): 105 courses and labs, 40 certifications.
 - [Refunds and Returns Policy](https://redteamleaders.com/return-policy.html)
 
 ## Research and blog
@@ -38,6 +38,7 @@ Technical analysis of actively exploited vulnerabilities, with detection and mit
 - [AI Autonomous PenTest - Laboratory](https://courses.redteamleaders.com/courses/6e309116-b030-46da-ae86-e10ae886f49d): A five-module, lab-driven course on autonomous AI penetration testing with NeuroSploit, ARTEX, Strix, and Claude Code.
 - [AI Offensive Security Lab](https://courses.redteamleaders.com/courses/1eab843d-878d-43fd-95c5-348f4a38a895): Exploiting vulnerabilities in LLMs.
 - [AI Security Risk: From Foundations to Secure Operations](https://courses.redteamleaders.com/courses/c9482773-c70f-44a3-8a3a-ad295c3dfde2): Risk, governance, identity, and secure operations for LLMs, agents, and copilots.
+- [ARTEX: Autonomous Penetration Testing - From Zero to Advanced](https://courses.redteamleaders.com/courses/93f2c831-7c91-467c-bd56-b4b2a0d492f8): Self-hosted, LLM-driven autonomous pentesting across 15 lessons: dual-graph architecture, sandbox isolation, evidence-driven findings, multi-provider LLM rotation and real engagement workflows.
 - [Artificial Intelligence Architecture and Security - Introduction](https://courses.redteamleaders.com/courses/efc41b87-84e6-484a-a7e3-1f5567b9aba1): AI architecture, neural networks, embeddings, RAG, model alignment, and defense-in-depth controls for cloud AI systems.
 - [Artificial Intelligence Model Reverse Engineering](https://courses.redteamleaders.com/courses/24f2bdcd-eebc-4035-9ff3-0d7c89f61dce): A hands-on course for security researchers, ML engineers, and AI auditors.
 - [Artificial Intelligence Research](https://courses.redteamleaders.com/courses/23d85376-eeaf-43b6-a2a1-7cf1c366c701): From first principles to production: modern AI research and engineering.
