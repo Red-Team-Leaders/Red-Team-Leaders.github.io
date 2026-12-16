@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GT13 and the AI Loop: A Model Found the Bug, an Agent Harness Used the Server | Red Team Leaders</title>
+  <meta name="description" content="GreyNoise tracked an operator through 22 organisations and 24 Check Point management servers, and assessed it was running an agentic harness. The relay it pivoted through was a Rejetto HFS box vulnerable to CVE-2026-61500, a session forgery bug an AI model found. The forensic tells are not what you would expect.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://redteamleaders.com/blog/gt13-ai-assisted-intrusion-campaign/">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Red Team Leaders">
+  <meta property="og:title" content="GT13 and the AI Loop: A Model Found the Bug, an Agent Harness Used the Server | Red Team Leaders">
+  <meta property="og:description" content="GreyNoise tracked an operator through 22 organisations and 24 Check Point management servers, and assessed it was running an agentic harness. The relay it pivoted through was a Rejetto HFS box vulnerable to CVE-2026-61500, a session forgery bug an AI model found. The forensic tells are not what you would expect.">
+  <meta property="og:url" content="https://redteamleaders.com/blog/gt13-ai-assisted-intrusion-campaign/">
+  <meta property="og:image" content="https://redteamleaders.com/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GT13 and the AI Loop: A Model Found the Bug, an Agent Harness Used the Server | Red Team Leaders">
+  <meta name="twitter:description" content="GreyNoise tracked an operator through 22 organisations and 24 Check Point management servers, and assessed it was running an agentic harness. The relay it pivoted through was a Rejetto HFS box vulnerable to CVE-2026-61500, a session forgery bug an AI model found. The forensic tells are not what you would expect.">
+  <meta name="twitter:image" content="https://redteamleaders.com/assets/og-image.png">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/assets/favicon.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=7">
+
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BlogPosting",
+   "@id": "https://redteamleaders.com/blog/gt13-ai-assisted-intrusion-campaign/#article",
+   "headline": "GT13 and the AI Loop: A Model Found the Bug, an Agent Harness Used the Server",
+   "description": "GreyNoise tracked an operator through 22 organisations and 24 Check Point management servers, and assessed it was running an agentic harness. The relay it pivoted through was a Rejetto HFS box vulnerable to CVE-2026-61500, a session forgery bug an AI model found. The forensic tells are not what you would expect.",
+   "datePublished": "2026-12-16",
+   "dateModified": "2026-12-16",
+   "inLanguage": "en",
+   "url": "https://redteamleaders.com/blog/gt13-ai-assisted-intrusion-campaign/",
+   "image": "https://redteamleaders.com/assets/og-image.png",
+   "articleSection": "AI offensive security",
+   "keywords": "GT13, GreyNoise, AI-assisted attack, agentic offensive security, CVE-2026-61500, Rejetto HFS, session forgery, Math.random PRNG, Check Point Security Management Server, CVE-2026-16232",
+   "author": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/",
+    "logo": {
+     "@type": "ImageObject",
+     "url": "https://redteamleaders.com/assets/logo.png"
+    }
+   },
+   "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://redteamleaders.com/blog/gt13-ai-assisted-intrusion-campaign/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Home",
+     "item": "https://redteamleaders.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Blog",
+     "item": "https://redteamleaders.com/blog/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "GT13 and the AI Loop: A Model Found the Bug, an Agent Harness Used the Server",
+     "item": "https://redteamleaders.com/blog/gt13-ai-assisted-intrusion-campaign/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Was the GT13 campaign actually AI-driven?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "GreyNoise assesses that GT13 operated an AI-powered offensive capability based on observed automation, custom tooling and timeline behaviour, and states explicitly that AI use in the campaign remains unconfirmed. No model, prompt or model artifact was recovered. Treat the AI framing as a behavioural assessment at low to moderate confidence, not an established fact."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What is CVE-2026-61500?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "CVE-2026-61500 is a vulnerability in Rejetto HTTP File Server that allows an unauthenticated attacker to forge an administrator session cookie and reach code execution. It was fixed in HFS 3.2.1 in July 2026, Horizon3 published technical details in late September, and CISA added it to the Known Exploited Vulnerabilities catalog on November 30, 2026."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How did the attacker get into the Check Point servers?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "GreyNoise could not determine when or how the Check Point management servers were first breached. Check Point states the attackers used CVE-2026-16232, a SmartConsole authentication bypass disclosed in July 2026, adapting a publicly available Metasploit module. GreyNoise observed that CVE only in post-compromise activity, so initial access is not established."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What should defenders do first?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Patch CVE-2026-16232 on Check Point management servers, restrict management interface access to named administrative sources, then hunt for the published artifacts: unexpected entries in /root/.ssh/authorized_keys, an /etc/ld.so.preload entry referencing /usr/lib/.libproc.so, Chisel tunnels, and certificates minted from the Internal CA."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Red Team Leaders home">
+        <img src="/assets/logo-mark.png" alt="" width="40" height="40" class="brand-mark">
+        <span class="brand-name">Red Team Leaders</span>
+      </a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <a href="/#courses">Courses</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/#services">Services</a>
+        <a href="/#contact">Contact</a>
+        <a href="https://courses.redteamleaders.com/" class="nav-cta">Access courses</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <div class="wrap post-head">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a> <span>/</span> <a href="/blog/">Blog</a> <span>/</span> <span>AI offensive security</span>
+        </nav>
+        <p class="post-meta"><span class="post-cat">AI offensive security</span><time datetime="2026-12-16">December 16, 2026</time><span>12 min read</span></p>
+        <h1 class="post-title">GT13 and the AI Loop: A Model Found the Bug, an Agent Harness Used the Server</h1>
+        <p class="post-dek">Horizon3 announced on December 4 that a Mythos-assisted discovery became the first AI-found vulnerability in CISA&#x27;s KEV catalog. The same bug, <strong>CVE-2026-61500</strong>, was the entry point to the relay server in a campaign GreyNoise suspects was itself AI-driven. The loop closed in about eight weeks, and the evidence of automation is mostly evidence of automation failing.</p>
+      </div>
+
+      <div class="wrap post-body">
+<aside class="takeaways" aria-labelledby="takeaways-title"><h2 id="takeaways-title">Key takeaways</h2><ul><li>GreyNoise tracked GT13 across 22 organisations in 17 countries and 24 Check Point Security Management Servers between October 17 and November 2, 2026, and believes access persists.</li><li>The relay server was a Rejetto HFS instance compromised through CVE-2026-61500, a session forgery flaw Horizon3 found working with Anthropic&#x27;s Mythos and which CISA added to KEV on November 30.</li><li>The root cause of that flaw is a predictable session identifier. Per GreyNoise&#x27;s reporting, the sid came from JavaScript Math.random, and recovering the V8 generator state yielded the cookie signing key and an admin cookie carrying allow_session_ip_change:true.</li><li>GreyNoise&#x27;s AI assessment is explicitly a suspicion drawn from behaviour, not from model artifacts. Two outlets headlined it more confidently than GreyNoise worded it.</li><li>The clearest sign of automation was a failure: a certificate task pushed to all 24 servers at once, failing on every one, with the error logs leaking victim IP addresses and an implant path back to the operator.</li></ul></aside>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#the-relay-forging-an-admin-cookie-from-mathrandom">The relay: forging an admin cookie from Math.random</a></li><li><a href="#the-campaign-by-the-numbers">The campaign, by the numbers</a></li><li><a href="#the-attack-chain-on-the-relay">The attack chain on the relay</a></li><li><a href="#what-the-operator-took">What the operator took</a></li><li><a href="#what-was-actually-ai-about-it">What was actually AI about it</a></li><li><a href="#detection-content">Detection content</a></li><li><a href="#response-checklist">Response checklist</a></li><li><a href="#the-part-that-should-change-your-planning">The part that should change your planning</a></li></ol></nav>
+<p>On December 4, Horizon3 announced that a vulnerability it had found working with Anthropic&#x27;s Mythos model was the first publicly known Project Glasswing discovery to reach CISA&#x27;s Known Exploited Vulnerabilities catalog. The bug is CVE-2026-61500, a session forgery flaw in Rejetto HTTP File Server, patched in HFS 3.2.1 in July and added to KEV on November 30.</p>
+<p>Ten days earlier, GreyNoise published a campaign writeup that mentions the same CVE for a different reason. An operator it tracks as GT13 used a Rejetto HFS server, unpatched for CVE-2026-61500, as the relay from which it worked through 24 Check Point Security Management Servers at 22 organisations across 17 countries. GreyNoise assesses that GT13 was itself running an agentic offensive harness.</p>
+<p>So: a model found a bug, the bug got exploited, and the compromised host became infrastructure for an operation GreyNoise believes was driven by another model. Roughly eight weeks from disclosure to the loop closing.</p>
+<p>That is the headline, and it is worth about two paragraphs. The useful part is the forensic detail, because GT13 is the first well-documented campaign where the automation left tells, and the tells are not the ones the marketing predicted.</p>
+<h2 id="the-relay-forging-an-admin-cookie-from-mathrandom">The relay: forging an admin cookie from Math.random</h2>
+<p>Start with the technically interesting half, because it is the part with a real code path.</p>
+<p>Per CSO Online&#x27;s reading of GreyNoise&#x27;s report, the HFS compromise worked as follows. Each POST to the HFS <code>loginSrp1</code> endpoint returned a signed session cookie whose <code>sid</code> value was generated by JavaScript&#x27;s <code>Math.random()</code>. The operator collected session identifiers, reconstructed the generator state, recovered the cookie signing key, and forged an administrator cookie containing <code>allow_session_ip_change:true</code>.</p>
+<p>That single paragraph carries a complete vulnerability class, and it is one that recurs in every language runtime, so it is worth unpacking properly.</p>
+<p><code>Math.random()</code> in V8 is not a cryptographic generator and has never claimed to be. It is xorshift128+, a 128-bit state advanced by shifts and XORs, with output derived from that state by a fixed transformation. V8 also generates doubles in batches and serves them from a cache in reverse order, which changes the ordering of observed outputs relative to state advancement. Operationally what matters is this: a modest number of observed outputs is enough to solve for the state, and holding the state gives you every value the generator will produce next and every value it already produced. Public solvers for this have existed for years.</p>
+<p>An unauthenticated endpoint that hands out a fresh <code>sid</code> on request is therefore not leaking a token. It is an oracle for generator output, and every login attempt is a free sample.</p>
+<p>The chain from there has two steps worth naming separately, because teams conflate them.</p>
+<p><strong>Step one is identifier prediction.</strong> Recover the state, predict the next <code>sid</code>. On its own this does not grant access, because the cookie is signed and the attacker does not hold the signing key.</p>
+<p><strong>Step two is signing key recovery.</strong> Per the reporting, the key was recoverable from the same generator state, which implies the signing key was itself derived from <code>Math.random()</code> output at process start rather than from a cryptographic source. Once an attacker holds a key that was generated by a predictable generator, the signature is no longer a security boundary. It is a checksum.</p>
+<p>This is structurally the same failure as a leaked ASP.NET <code>machineKey</code>, covered in <a href="/blog/aspnet-machinekey-viewstate-rce/">the machineKey analysis</a>: a signature is the entire trust boundary, and the attacker who obtains the key needs no second bug. The difference is that <code>machineKey</code> disclosure requires a leak. Here the key was never secret. It was computable.</p>
+<p>The <code>allow_session_ip_change:true</code> flag in the forged cookie is the operational detail. HFS binds sessions to a source address unless that flag is set, so the attacker set it. Any application-layer control that is expressed as a field inside a token the attacker can mint is not a control.</p>
+<p><strong>A clear caveat on sourcing.</strong> The <code>loginSrp1</code> endpoint name, the <code>Math.random()</code> mechanism, the V8 state reconstruction and the <code>allow_session_ip_change</code> string all come from CSO Online&#x27;s reading of GreyNoise&#x27;s writeup. BleepingComputer and SecurityWeek cover the campaign without reproducing this mechanism. We were unable to retrieve GreyNoise&#x27;s post directly. Treat the mechanism as single-source and verify against GreyNoise before you put it in a report.</p>
+<h2 id="the-campaign-by-the-numbers">The campaign, by the numbers</h2>
+<div class="table-wrap"><table><thead><tr><th></th><th>Detail</th></tr></thead><tbody><tr><td>Actor</td><td>GT13 (GreyNoise Threat 13), unattributed</td></tr><tr><td>Victims</td><td>22 organisations, 24 Check Point Security Management Servers</td></tr><tr><td>Geography</td><td>17 countries, including the US, UK, Ireland, France, Netherlands, Germany, Poland, India, Vietnam, South Korea, Hong Kong, Australia</td></tr><tr><td>Sectors</td><td>Financial services, energy, government, transportation, mining, engineering, manufacturing</td></tr><tr><td>HFS relay compromised</td><td>October 2, 2026</td></tr><tr><td>Check Point activity window</td><td>October 17 to November 2, 2026</td></tr><tr><td>Visibility lost</td><td>November 2, 2026</td></tr><tr><td>Observed volume</td><td>1,400+ network sessions, 800+ command-line artifacts, 1,200+ files moved or created</td></tr><tr><td>Targeting</td><td>No clear focus by region or sector</td></tr></tbody></table></div>
+<p>GreyNoise believes the campaign is ongoing, on the basis that access persisted when visibility ended.</p>
+<p>Initial access is not established. GreyNoise could not determine when or how the servers were first breached, and observed CVE-2026-16232, a SmartConsole authentication bypass Check Point disclosed as an exploited zero-day in July 2026, only in post-compromise stages. Check Point&#x27;s statement says the attackers used CVE-2026-16232 via an adaptation of the public Metasploit module. Both can be true, but a vendor attributing an incident to an already-patched flaw is a different kind of claim than a telemetry provider observing one.</p>
+<h2 id="the-attack-chain-on-the-relay">The attack chain on the relay</h2>
+<p>Dated, from the reporting:</p>
+<ul><li><strong>October 2.</strong> Scanning and exploitation of the HFS instance via CVE-2026-61500. The server was unpatched, five months after 3.2.1 shipped.</li><li><strong>October 5.</strong> Middleware hooks installed in HFS. An SSH public key appended to <code>/root/.ssh/authorized_keys</code>.</li><li><strong>October 8.</strong> A check-in through an HFS command hook: <code>uname -a; df -h / | tail -1; whoami</code>. Three commands, one line, no error handling. This is a harness confirming its foothold, not a human orienting.</li><li><strong>October 19.</strong> An attempt to pull malware using HFS <code>server_code</code>. The download failed.</li><li><strong>October 20.</strong> Direct SSH to the relay, succeeding where the HFS channel had not.</li><li><strong>October 20 to 26.</strong> Bulk operations against the Check Point estate over a Chisel tunnel, with more than 100 management tasks launched.</li><li><strong>October 26.</strong> A certificate-management task pushed to all 24 Check Point servers. It failed on every device.</li><li><strong>November 2.</strong> Visibility ends.</li></ul>
+<p>Tooling on the relay: an unauthenticated HTTP upload server, Nmap, and a Chisel reverse proxy with the client on a victim asset. Across the campaign: Impacket, Paramiko, and at least 30 Python scripts, named examples including <code>exploit.py</code> for CVE-2026-16232, <code>spray_portal.py</code>, <code>comb.py</code>, <code>ssh_comb.py</code> and <code>ssh_spray.py</code>, the spray and comb scripts pre-populated with victim-themed credentials.</p>
+<h2 id="what-the-operator-took">What the operator took</h2>
+<p>This is the part that should set your response priority, and it maps directly onto the argument in <a href="/blog/fortimanager-cve-2026-147577/">the FortiManager analysis</a>: the management plane is the objective, not the route to it.</p>
+<p>GT13 copied the firewall database and the Internal Certificate Authority, and minted a new certificate named <code>pivot.p12</code>. It stole credentials and configuration data through the first compromised server. It issued commands to unload security policies, which disables the firewall. The reporting does not establish that policy rules were modified, only that unloading was attempted, and it does not establish that the ICA itself was modified rather than copied.</p>
+<p>A certificate minted from a stolen internal CA is the persistence mechanism that matters here. It survives every credential rotation you perform, because it is not a stolen credential. It is a valid one the attacker issued themselves. SecurityWeek adds that each compromised device held an SSH private key matching a public key planted on the hop server, the same idea in a different trust system.</p>
+<p>Then expansion: <code>curl</code>, <code>telnet</code>, Nmap scans, a domain controller probe, and exploitation attempts against internal Microsoft Netlogon, Citrix NetScaler, Ivanti Connect Secure, Microsoft Exchange and VMware vCenter. A management server trusted to reach every management interface in the estate is the ideal place from which to run that list.</p>
+<h2 id="what-was-actually-ai-about-it">What was actually AI about it</h2>
+<p>Here is where practitioners should be careful, because the headlines and the primary assessment do not match.</p>
+<p>GreyNoise&#x27;s wording, as quoted by BleepingComputer, is that it assesses GT13 operated an AI-powered offensive tool based on behaviour, observed automation and custom tooling, and that AI use in this campaign remains unconfirmed. SecurityWeek quotes it suspecting that &quot;some of the foibles in the timeline reflect agentic offensive operations&quot;, complemented by hands-on-keyboard work.</p>
+<p>No model is named. No prompt, no model output, no harness artifact was recovered. The evidence is entirely behavioural. Two of the three outlets put more confidence in their headline than GreyNoise put in its text, and that gap is how an assessment becomes a fact in a quarterly threat briefing.</p>
+<p>The behavioural evidence worth taking seriously is the inverse of what is usually claimed. The strongest indication of automation in this campaign is the October 26 bulk operation: a certificate-management task fired at all 24 servers simultaneously, failing on every single one, and the returned error logs leaked victim IP addresses back into the operator&#x27;s own collection along with a reference to <code>/etc/ld.so.preload</code> pointing at <code>/usr/lib/.libproc.so</code>, which CSO characterises as a likely implant. Activity then paused until November 2.</p>
+<p>Read that as an operator and the signature is obvious. A human running a sensitive task against 24 production security appliances tests it on one, reads the error, and adjusts. An orchestration loop fans it out, collects 24 failures, and burns the operator&#x27;s own targeting data into logs it then exfiltrates. Then it stops, because something upstream of the loop had to look at the result.</p>
+<p>That is the practical takeaway about agentic attackers in late 2026. They are fast, broad and parallel, and they do not do the small careful thing a competent operator does before touching production. Their mistakes are therefore loud, simultaneous and identical across every host, which is a detection opportunity rather than a reason for alarm. The <code>/etc/ld.so.preload</code> detail is single-source to CSO: worth hunting, worth attributing carefully.</p>
+<h2 id="detection-content">Detection content</h2>
+<p><strong>Predictable session tokens, generically.</strong> This is the durable lesson, and it applies to software you wrote as well as software you bought.</p>
+<figure class="code"><pre><code>Alert where: a request presents a valid-looking session identifier
+             AND that identifier has no matching entry in the server-side session store
+             AND the response is 200 rather than a redirect to login</code></pre></figure>
+<p>A forged token that passes signature validation but was never issued is invisible to authentication logs and obvious to a session-store join. If your application signs session state rather than storing it, you have no way to run this query, which is itself the finding.</p>
+<p>Also alert on any session whose source address changes mid-session, and specifically on any token carrying a flag that disables that binding.</p>
+<p><strong>Code review signal.</strong> Grep your own codebase, today:</p>
+<figure class="code"><pre><code>Math.random()          in any path touching session, token, nonce, key, salt, reset, csrf
+random.random()        same, Python
+rand() / mt_rand()     same, PHP
+new Random()           same, .NET and Java</code></pre></figure>
+<p>Any hit in a security-relevant path is a finding regardless of whether an exploit exists yet. The correct sources are <code>crypto.randomBytes</code>, <code>secrets</code>, <code>random_bytes</code>, <code>RandomNumberGenerator</code> and their equivalents.</p>
+<p><strong>Host artifacts on Linux relays and appliances.</strong></p>
+<figure class="code"><pre><code>/root/.ssh/authorized_keys          unexpected key entries, check mtime
+/etc/ld.so.preload                  any entry at all on an appliance
+/usr/lib/.libproc.so                dot-prefixed library in a system path
+/root/exfil/                        staging directory
+pivot.p12                           certificate minted from a stolen CA
+chisel                              reverse proxy client or server binary</code></pre></figure>
+<p>An <code>/etc/ld.so.preload</code> file on a hardened appliance is close to a zero-false-positive indicator. Dynamic linker hijacking via preload is T1574.006 and it is cheap to check on every Linux host you own.</p>
+<p><strong>Management plane hunting.</strong> Administrative logins from unfamiliar addresses or at unusual hours; policy unload or install events outside a change window; configuration and access-control rule changes with no corresponding ticket; new certificates issued by an internal CA; command history on the management appliance itself.</p>
+<p><strong>MITRE ATT&amp;CK</strong>, mapped from the described behaviour rather than cited by GreyNoise:</p>
+<div class="table-wrap"><table><thead><tr><th>Technique</th><th>ID</th></tr></thead><tbody><tr><td>Exploit Public-Facing Application</td><td>T1190</td></tr><tr><td>Forge Web Credentials: Web Cookies</td><td>T1606.001</td></tr><tr><td>Account Manipulation: SSH Authorized Keys</td><td>T1098.004</td></tr><tr><td>Protocol Tunneling</td><td>T1572</td></tr><tr><td>Proxy</td><td>T1090</td></tr><tr><td>Network Service Discovery</td><td>T1046</td></tr><tr><td>Brute Force: Password Spraying</td><td>T1110.003</td></tr><tr><td>Remote Services: SSH</td><td>T1021.004</td></tr><tr><td>Exploitation of Remote Services</td><td>T1210</td></tr><tr><td>Hijack Execution Flow: Dynamic Linker Hijacking</td><td>T1574.006</td></tr><tr><td>Steal or Forge Authentication Certificates</td><td>T1649</td></tr><tr><td>Impair Defenses: Disable or Modify System Firewall</td><td>T1562.004</td></tr><tr><td>Ingress Tool Transfer</td><td>T1105</td></tr></tbody></table></div>
+<h2 id="response-checklist">Response checklist</h2>
+<ol><li><strong>Patch CVE-2026-16232</strong> on Check Point Security Management Servers and apply Check Point&#x27;s hardening guidance. Check Point&#x27;s position is that fixes have been available since July.</li><li><strong>Patch Rejetto HFS to 3.2.1 or later.</strong> If you are running HFS on a corporate network at all, ask why. The relay in this campaign was five months behind on a KEV-listed bug.</li><li><strong>Restrict management interface access</strong> to named administrative sources, on every management appliance in the estate. This is the control that converts a management-plane bug into a non-event.</li><li><strong>Hunt the host artifacts above</strong>, back to at least the start of October. The campaign window is October 2 to November 2, and access was assessed to persist.</li><li><strong>Rotate credentials and revoke SSH keys</strong> across every device the management server touched, not only the server itself.</li><li><strong>Re-issue device certificates from the internal CA.</strong> This is the step people forget, and in this campaign it is the one that matters most. The operator minted <code>pivot.p12</code>. Rotating passwords does not revoke a certificate the attacker issued, and the only remedy is to replace the CA trust the devices rely on.</li><li><strong>Audit every managed device independently of the management server</strong>, by pulling its running configuration directly. A management plane that has been compromised is not a trustworthy source of truth about what it manages.</li></ol>
+<h2 id="the-part-that-should-change-your-planning">The part that should change your planning</h2>
+<p>The AI framing in this story is weaker than the headlines suggest, and the speed is stronger.</p>
+<p>CVE-2026-61500 was fixed in July, documented publicly in late September, exploited in October and KEV-listed in November. In parallel, <a href="/blog/nemesiis-cve-2026-142748/">NemesIIS</a> was found through a model-assisted review of IIS and reached mass exploitation inside 24 hours of its patch. Horizon3 puts its Mythos-assisted HFS discovery at roughly 72 hours and about 5,000 dollars in tokens against an estimated two to three months of traditional research, with human researchers retaining prioritisation, validation and exploit development.</p>
+<p>Take that last figure as a company estimate rather than a measurement. If the cost of finding a reachable pre-authentication bug in widely deployed software is now three days and four figures, the supply of KEV-eligible vulnerabilities goes up, and it goes up first in the long tail nobody was auditing. Rejetto HFS is a one-developer file server, exactly the kind of thing that was safe through obscurity and is now in scope for a research budget of a few thousand dollars.</p>
+<p>The defensive implication is not a new tool. It is that asset inventory and exposure reduction are the controls with the highest return, because what changed is not how attacks work. It is how many bugs there are going to be.</p>
+<section class="sources"><h2 id="sources">Sources</h2><ol><li><a href="https://www.greynoise.io/blog/check-point-security-management-servers-intrusion-campaign" target="_blank" rel="noopener nofollow">GreyNoise, Check Point Security Management Servers intrusion campaign</a></li><li><a href="https://www.bleepingcomputer.com/news/security/hackers-compromise-check-point-servers-in-22-organizations" target="_blank" rel="noopener nofollow">BleepingComputer, Hackers compromise Check Point servers in 22 organizations</a></li><li><a href="https://www.csoonline.com/article/4253068/check-point-security-management-servers-hit-in-global-cyberattack-campaign.html" target="_blank" rel="noopener nofollow">CSO Online, Check Point security management servers hit in global cyberattack campaign</a></li><li><a href="https://www.securityweek.com/check-point-security-management-servers-hacked-in-ai-assisted-campaign" target="_blank" rel="noopener nofollow">SecurityWeek, Check Point security management servers hacked in AI-assisted campaign</a></li><li><a href="https://horizon3.ai/news/press-release/horizon3s-mythos-discovery-becomes-first-publicly-known-project-glasswing-vulnerability-added-to-cisas-kev-catalog/" target="_blank" rel="noopener nofollow">Horizon3, Mythos discovery becomes first publicly known Project Glasswing vulnerability added to CISA&#x27;s KEV catalog</a></li><li><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener nofollow">CISA Known Exploited Vulnerabilities catalog</a></li></ol></section>
+<aside class="byline"><p><strong>Red Team Leaders Research</strong></p><p>We run AI-powered penetration tests and teach offensive security to more than 120,000 students. This analysis is built from the vendor advisories and primary research listed above. It is written for defenders and authorized testers.</p></aside>
+      </div>
+
+      <div class="wrap">
+<section class="post-cta"><h2>Train on this</h2><p>Red Team Leaders Academy turns the techniques in this analysis into hands-on labs. More than 120,000 students train with us.</p><ul class="course-cards"><li><a href="https://courses.redteamleaders.com/courses/6e309116-b030-46da-ae86-e10ae886f49d"><span class="course-kind">Course</span><h3>AI Autonomous PenTest - Laboratory</h3><p>A five-module, lab-driven course on autonomous AI penetration testing with NeuroSploit, ARTEX, Strix, and Claude Code.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/4cc576dd-934b-4289-a100-8a233fe07ef2"><span class="course-kind">Course</span><h3>Introduction to Offensive Security with Artificial Intelligence</h3><p>Learn how Artificial Intelligence can empower Red Team operations through automation, reconnaissance, and offensive simulation.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/15dd049e-1ee6-4c77-a6cf-80568ea5d298"><span class="course-kind">Course</span><h3>Building an Autonomous Offensive-Security Harness</h3><p>Architecture, model routing, GraphRAG, evidence and validation for autonomous offensive security in Rust.</p><span class="card-cta">Open on the course platform</span></a></li></ul><a href="https://courses.redteamleaders.com/" class="btn btn-black btn-xl">Access all courses</a></section>
+<section class="related"><h2>More research</h2><ul class="cat-list"><li class="cat-item"><a href="/blog/exchange-owa-cve-2026-145693/"><h3>Exchange OWA CVE-2026-145693: An Exploited Zero-Day With No Patch, Only a CSP Header</h3><p>Microsoft confirmed exploitation of a cross-site scripting flaw in Outlook on the web on December 6 and shipped no code fix. The only control is an IIS rewrite rule that appends script-src-attr none to the OWA Content Security Policy, and it does nothing for Internet Explorer mode. Here is what the mitigation tells you about the bug, and how to verify it actually applied.</p></a></li><li class="cat-item"><a href="/blog/fortimanager-cve-2026-147577/"><h3>FortiManager CVE-2026-147577: Authentication Bypass on the Box That Holds Every Firewall Policy</h3><p>Fortinet found CVE-2026-147577 being exploited on FortiManager before it shipped a fix. An unauthenticated HTTPS request to the admin interface yields administrator access to the appliance that stores, versions and pushes the configuration of every firewall you own. Root cause, blast radius, IOCs and the response order.</p></a></li><li class="cat-item"><a href="/blog/ppl-abuse-edr-tampering-service-registry/"><h3>Protected Process Light Is a Registry Value: How Operators Get PPL and Kill Your EDR</h3><p>Your EDR agent runs as an anti-malware PPL so that SYSTEM cannot kill it. Unit 42 showed two ways an administrator can obtain the same protection level using nothing but service configuration and an older Microsoft-signed binary. Here is the mechanism, the detection surface, and why Microsoft says it is not a vulnerability.</p></a></li></ul></section>
+      </div>
+    </article>
+
+  </main>
+
+  <a href="https://courses.redteamleaders.com/" class="sticky-cta">Access courses</a>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a href="/" class="brand brand-footer" aria-label="Red Team Leaders home">
+          <img src="/assets/logo-full.png" alt="Red Team Leaders, Cybersecurity Training" width="240" height="80" class="footer-logo">
+        </a>
+        <p class="footer-note">AI-powered offensive security and education.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://courses.redteamleaders.com/">Access courses</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/academy/">Academy</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs subscription</a>
+        <a href="/#services">Services</a>
+        <a href="https://github.com/CyberSecurityUP">GitHub</a>
+        <a href="/return-policy.html">Refunds and Returns Policy</a>
+      </nav>
+    </div>
+    <div class="wrap footer-legal">
+      <p>&copy; <span id="year">2026</span> Red Team Leaders. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="/script.js?v=7" defer></script>
+</body>
+</html>

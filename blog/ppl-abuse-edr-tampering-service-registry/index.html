@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Protected Process Light Is a Registry Value: How Operators Get PPL and Kill Your EDR | Red Team Leaders</title>
+  <meta name="description" content="Your EDR agent runs as an anti-malware PPL so that SYSTEM cannot kill it. Unit 42 showed two ways an administrator can obtain the same protection level using nothing but service configuration and an older Microsoft-signed binary. Here is the mechanism, the detection surface, and why Microsoft says it is not a vulnerability.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://redteamleaders.com/blog/ppl-abuse-edr-tampering-service-registry/">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Red Team Leaders">
+  <meta property="og:title" content="Protected Process Light Is a Registry Value: How Operators Get PPL and Kill Your EDR | Red Team Leaders">
+  <meta property="og:description" content="Your EDR agent runs as an anti-malware PPL so that SYSTEM cannot kill it. Unit 42 showed two ways an administrator can obtain the same protection level using nothing but service configuration and an older Microsoft-signed binary. Here is the mechanism, the detection surface, and why Microsoft says it is not a vulnerability.">
+  <meta property="og:url" content="https://redteamleaders.com/blog/ppl-abuse-edr-tampering-service-registry/">
+  <meta property="og:image" content="https://redteamleaders.com/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Protected Process Light Is a Registry Value: How Operators Get PPL and Kill Your EDR | Red Team Leaders">
+  <meta name="twitter:description" content="Your EDR agent runs as an anti-malware PPL so that SYSTEM cannot kill it. Unit 42 showed two ways an administrator can obtain the same protection level using nothing but service configuration and an older Microsoft-signed binary. Here is the mechanism, the detection surface, and why Microsoft says it is not a vulnerability.">
+  <meta name="twitter:image" content="https://redteamleaders.com/assets/og-image.png">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/assets/favicon.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=7">
+
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BlogPosting",
+   "@id": "https://redteamleaders.com/blog/ppl-abuse-edr-tampering-service-registry/#article",
+   "headline": "Protected Process Light Is a Registry Value: How Operators Get PPL and Kill Your EDR",
+   "description": "Your EDR agent runs as an anti-malware PPL so that SYSTEM cannot kill it. Unit 42 showed two ways an administrator can obtain the same protection level using nothing but service configuration and an older Microsoft-signed binary. Here is the mechanism, the detection surface, and why Microsoft says it is not a vulnerability.",
+   "datePublished": "2026-12-16",
+   "dateModified": "2026-12-16",
+   "inLanguage": "en",
+   "url": "https://redteamleaders.com/blog/ppl-abuse-edr-tampering-service-registry/",
+   "image": "https://redteamleaders.com/assets/og-image.png",
+   "articleSection": "Attack technique",
+   "keywords": "Protected Process Light, PPL bypass, EDR tampering, LaunchProtected, BYOVSDLL, PPLhost, svchost PPL, LSASS dump, Credential Guard, defense evasion",
+   "author": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/",
+    "logo": {
+     "@type": "ImageObject",
+     "url": "https://redteamleaders.com/assets/logo.png"
+    }
+   },
+   "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://redteamleaders.com/blog/ppl-abuse-edr-tampering-service-registry/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Home",
+     "item": "https://redteamleaders.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Blog",
+     "item": "https://redteamleaders.com/blog/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Protected Process Light Is a Registry Value: How Operators Get PPL and Kill Your EDR",
+     "item": "https://redteamleaders.com/blog/ppl-abuse-edr-tampering-service-registry/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "What is Protected Process Light?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Protected Process Light is a Windows mechanism that restricts which handle rights other processes may obtain against a protected process, even when the requester holds SYSTEM privileges. It exists in tiers tied to code signing categories, and anti-malware vendors run their agents in the anti-malware tier so that an attacker with administrative rights cannot terminate or inject into them."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How does a service become PPL?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The Service Control Manager reads the LaunchProtected value under the service's registry key. When that value is set to 2, the service is launched as a Protected Process Light at the anti-malware level. The binary still has to satisfy the corresponding signature requirement, which is what the published techniques work around."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is PPL abuse a Microsoft vulnerability?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Microsoft's position, as reported by Unit 42, is that the techniques require local administrator rights and therefore do not cross a security servicing boundary. There is no CVE for the techniques themselves and no patch is expected. The practical consequence is that this is a detection and hardening problem rather than a patching one."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What actually stops this?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Credential Guard removes the main prize by moving NTLM hashes and Kerberos tickets out of LSASS memory into an isolated trust level. Beyond that, the controls are detection on service registry modification and on svchost.exe running from unexpected paths, application control rules that block older Microsoft-signed binaries, and tamper protection on the agent itself."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Red Team Leaders home">
+        <img src="/assets/logo-mark.png" alt="" width="40" height="40" class="brand-mark">
+        <span class="brand-name">Red Team Leaders</span>
+      </a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <a href="/#courses">Courses</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/#services">Services</a>
+        <a href="/#contact">Contact</a>
+        <a href="https://courses.redteamleaders.com/" class="nav-cta">Access courses</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <div class="wrap post-head">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a> <span>/</span> <a href="/blog/">Blog</a> <span>/</span> <span>Attack technique</span>
+        </nav>
+        <p class="post-meta"><span class="post-cat">Attack technique</span><time datetime="2026-12-16">December 16, 2026</time><span>11 min read</span></p>
+        <h1 class="post-title">Protected Process Light Is a Registry Value: How Operators Get PPL and Kill Your EDR</h1>
+        <p class="post-dek">Protected Process Light is the control that stops a SYSTEM-level attacker from terminating or injecting into your endpoint agent. The Service Control Manager grants it on the basis of a registry value called <strong>LaunchProtected</strong>, and an attacker who can write that value gets to choose who is protected.</p>
+      </div>
+
+      <div class="wrap post-body">
+<aside class="takeaways" aria-labelledby="takeaways-title"><h2 id="takeaways-title">Key takeaways</h2><ul><li>PPL protection for a Windows service is granted by the Service Control Manager on the basis of the LaunchProtected registry value under the service key. Writing that value is an administrative operation, not an exploit.</li><li>Unit 42&#x27;s BYOVSDLL technique downgrades a service DLL to an older vulnerable build, supplies the matching signed catalog so it still validates, and reuses a public use-after-free to run shellcode inside the resulting PPL svchost.</li><li>The second technique replaces svchost.exe itself with an older Microsoft-signed copy that predates the mitigation blocking custom ServiceMain routines in protected services.</li><li>From a PPL context an operator can dump LSASS and terminate anti-malware processes that a plain SYSTEM token cannot touch. Microsoft&#x27;s position is that this requires admin rights and therefore does not cross a servicing boundary, so there is no patch coming.</li><li>The durable detections are registry writes to LaunchProtected, ServiceDll and ImagePath, svchost.exe executing from outside System32, and handle requests to protected processes. Credential Guard removes the LSASS prize.</li></ul></aside>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#what-ppl-actually-enforces">What PPL actually enforces</a></li><li><a href="#the-pivot-launchprotected">The pivot: LaunchProtected</a></li><li><a href="#technique-one-bring-your-own-vulnerable-service-dll">Technique one: bring your own vulnerable service DLL</a></li><li><a href="#technique-two-an-older-svchost">Technique two: an older svchost</a></li><li><a href="#what-it-buys-the-operator">What it buys the operator</a></li><li><a href="#mitre-attck">MITRE ATT&amp;CK</a></li><li><a href="#detection">Detection</a></li><li><a href="#hardening-in-order">Hardening, in order</a></li></ol></nav>
+<p>An operator who reaches SYSTEM on a Windows host finds two things in the way. LSASS, which will not give up credentials, and the EDR agent, which will not die. Both refusals come from the same mechanism: Protected Process Light.</p>
+<p>On December 1, Unit 42 published two techniques for obtaining anti-malware PPL on a host where the attacker already holds local administrator rights. Neither is a memory corruption bug in the kernel. Both are configuration work, plus one public use-after-free from 2024, plus the observation that Microsoft has signed a very large number of binaries over the years and never un-signed most of them.</p>
+<p>Microsoft&#x27;s response, per Unit 42, is that the techniques require administrative privilege and therefore do not cross a security servicing boundary. That is a coherent position and it is also the end of the conversation about patching. If you rely on PPL to keep your endpoint agent alive against a local administrator, that reliance is now a detection problem.</p>
+<h2 id="what-ppl-actually-enforces">What PPL actually enforces</h2>
+<p>PPL is frequently described as &quot;the process cannot be killed&quot;. That is the symptom, not the mechanism.</p>
+<p>Windows attaches a protection level to a process, consisting of a type (protected, or protected light) and a signer category. The signer categories, as Unit 42 presents them, run Windows TCB, Windows, Anti-Malware, CodeGen and Authenticode. When any process requests a handle to another, the kernel compares the protection of the requester against the protection of the target and strips rights that the comparison does not permit. A process holding no protection asking for <code>PROCESS_TERMINATE</code> or <code>PROCESS_VM_WRITE</code> against an anti-malware PPL gets the handle request reduced or refused, and a SYSTEM token does not change that outcome. The check happens below the access token.</p>
+<p>This is why EDR vendors run their agents in the anti-malware tier. It is the only thing between the agent and <code>TerminateProcess</code>, and it is why &quot;tamper protection&quot; in a product datasheet usually means &quot;we are a PPL&quot;.</p>
+<p>The enrolment path for a third-party agent normally runs through an ELAM driver and an anti-malware certificate, which is a deliberately high bar. The techniques below sidestep that bar entirely by using Microsoft&#x27;s own binaries, which already clear it.</p>
+<h2 id="the-pivot-launchprotected">The pivot: LaunchProtected</h2>
+<p>The Service Control Manager decides whether to launch a service as protected by reading a registry value under the service key:</p>
+<figure class="code"><pre><code>HKLM\SYSTEM\CurrentControlSet\Services\&lt;ServiceName&gt;
+    LaunchProtected    REG_DWORD    2</code></pre></figure>
+<p>A value of 2 requests the PPL anti-malware level. Unit 42 notes they used the SCM path rather than creating a protected process directly through the Win32 API because going through SCM gives normal service initialisation for free.</p>
+<p>Writing under <code>HKLM\SYSTEM\CurrentControlSet\Services</code> requires administrative rights. That is the entire gate. From an operator&#x27;s perspective, PPL is therefore not a signature problem or a kernel problem. It is a question of finding a binary Microsoft already signed at the right level that will execute attacker-chosen code once SCM launches it protected.</p>
+<p><code>svchost.exe</code> is that binary. It is signed by Microsoft, it can be launched as PPL, and its entire purpose is to load a DLL named in the registry and call into it.</p>
+<h2 id="technique-one-bring-your-own-vulnerable-service-dll">Technique one: bring your own vulnerable service DLL</h2>
+<p>Unit 42 calls this BYOVSDLL, and it is the familiar bring-your-own-vulnerable-driver idea moved up a layer, from kernel drivers into user-mode service DLLs.</p>
+<p>The shape of it:</p>
+<ol><li>Pick a service hosted by <code>svchost.exe</code>. Unit 42 used Telephony, backed by <code>tapisrv.dll</code>.</li><li>Replace the current <code>tapisrv.dll</code> with an older build that contains a known memory safety bug. In this case the target was the use-after-free behind CVE-2024-26230, for which a public exploit exists (Wa1nut4&#x27;s), which Unit 42 modified to execute shellcode rather than load a DLL, because a PPL process will not load an unsigned DLL.</li><li>Solve the signature problem. The older DLL had no embedded signature, so Unit 42 installed the signed catalog file from the older Windows installation. Catalog signing is how Windows validates the large set of system files that carry no embedded signature, and a catalog from an older but still validly signed Windows build satisfies the check for the file it covers.</li><li>Adjust the service configuration:</li></ol>
+<figure class="code"><pre><code>ServiceDll           -&gt; the downgraded DLL
+LaunchProtected      -&gt; 2
+ObjectName           -&gt; LocalSystem   (from NetworkService)
+RequiredPrivileges   -&gt; SeDebugPrivilege added</code></pre></figure>
+<ol><li>Restart the service. SCM launches <code>svchost.exe</code> as an anti-malware PPL, the protected process loads the vulnerable DLL, and the exploit runs shellcode inside that protected context.</li></ol>
+<p>The <code>RequiredPrivileges</code> edit is the detail that betrays intent. <code>SeDebugPrivilege</code> is not something the Telephony service needs. It is what the attacker needs once inside, in order to open handles to other processes. A service configuration that grants itself debug privilege is, on its own, worth an alert.</p>
+<p>The <code>ObjectName</code> change from <code>NetworkService</code> to <code>LocalSystem</code> is the same category of tell.</p>
+<h2 id="technique-two-an-older-svchost">Technique two: an older svchost</h2>
+<p><code>svchost.exe</code> carries a mitigation that blocks a protected service from registering a custom <code>ServiceMain</code> routine, precisely to prevent the shortcut where an attacker simply points a protected service at an arbitrary exported function.</p>
+<p>Unit 42&#x27;s second technique is to bring an older <code>svchost.exe</code>, one with a valid embedded Microsoft signature that predates the mitigation, point the service at it via <code>ImagePath</code>, and register a custom <code>ServiceMain</code>. The function they chose as the target is <code>WerUIReportSilentProcessExit</code> in <code>werui.dll</code>, which produces a full memory dump of a process.</p>
+<p>Consider what that composition produces. A Microsoft-signed host binary, launched as an anti-malware PPL by SCM, calling a Microsoft-signed function whose documented job is to dump a process&#x27;s memory. Nothing unsigned ever executes. There is no shellcode, no injected module, no exploit, no crash. Unit 42 describes it as the more covert of the two, and that is an understatement: this is a memory dump performed entirely by signed Microsoft code operating at a protection level that permits it to read anything.</p>
+<p>The service values involved: <code>ImagePath</code>, <code>LaunchProtected</code>, <code>ObjectName</code>, <code>Start</code>, <code>Type</code>, <code>ServiceDll</code>, <code>ServiceMain</code>.</p>
+<p>We are deliberately not laying out the full sequence, parameter values or the dump target plumbing. The mechanism is the useful part for defenders; the assembly instructions are not, and Unit 42 published its own tooling under its own judgement rather than ours.</p>
+<h2 id="what-it-buys-the-operator">What it buys the operator</h2>
+<p>Two things, both of which the host&#x27;s own protection model was supposed to prevent.</p>
+<p><strong>LSASS.</strong> A PPL context can open LSASS with the rights needed to read its memory, which is the credential material a SYSTEM token is specifically denied. Unit 42 demonstrates the dump.</p>
+<p><strong>Killing the agent.</strong> A process at the anti-malware tier can terminate other processes at that tier. Unit 42 demonstrates terminating Windows Defender. In a real engagement the target is whichever agent is generating the telemetry, and the result is not a detection gap in one sensor. It is the end of the recorded history of the intrusion from that point forward.</p>
+<p>This is the post-exploitation step that follows whatever got the operator to SYSTEM in the first place. In the IIS mass exploitation we covered in <a href="/blog/nemesiis-cve-2026-142748/">the NemesIIS analysis</a>, operators used GodPotato to climb from the application pool identity to SYSTEM. SYSTEM is where this technique starts, not where it ends, and the gap between the two is the part most threat models skip.</p>
+<p>Unit 42 reports no in-the-wild use of these specific techniques and names no actor. The surrounding tool ecosystem is mature though: PPLFault, PPLmedic, EDR-Redir and EDRChoker all live in this space, and Mimikatz has had a PPL story for years.</p>
+<h2 id="mitre-attck">MITRE ATT&amp;CK</h2>
+<p>Unit 42 cites no technique IDs. The mapping below is ours.</p>
+<div class="table-wrap"><table><thead><tr><th>Technique</th><th>ID</th></tr></thead><tbody><tr><td>Impair Defenses: Disable or Modify Tools</td><td>T1562.001</td></tr><tr><td>Modify Registry</td><td>T1112</td></tr><tr><td>Create or Modify System Process: Windows Service</td><td>T1543.003</td></tr><tr><td>Hijack Execution Flow: Services Registry Permissions Weakness</td><td>T1574.011</td></tr><tr><td>Hijack Execution Flow: Services File Permissions Weakness</td><td>T1574.010</td></tr><tr><td>OS Credential Dumping: LSASS Memory</td><td>T1003.001</td></tr><tr><td>Abuse Elevation Control Mechanism</td><td>T1548</td></tr><tr><td>Subvert Trust Controls: Code Signing Policy Modification</td><td>T1553.006</td></tr><tr><td>Indicator Removal</td><td>T1070</td></tr></tbody></table></div>
+<h2 id="detection">Detection</h2>
+<p>Unit 42 gives three behavioural signals: modification of <code>ServiceDll</code> and other critical service settings, <code>svchost.exe</code> starting from a suspicious path, and handle creation against sensitive processes. Those are the right three. Here is what they look like in telemetry you already collect.</p>
+<p><strong>Registry writes to service protection and binary values.</strong> This is the highest-value rule in the set, because it covers both techniques and every future variant that goes through SCM. Sysmon event ID 13 (registry value set):</p>
+<figure class="code"><pre><code>title: Service launch protection or host binary modified
+logsource:
+    product: windows
+    category: registry_set
+detection:
+    service_key:
+        TargetObject|startswith: &#x27;HKLM\System\CurrentControlSet\Services\&#x27;
+    sensitive_value:
+        TargetObject|endswith:
+            - &#x27;\LaunchProtected&#x27;
+            - &#x27;\ServiceDll&#x27;
+            - &#x27;\ImagePath&#x27;
+            - &#x27;\ServiceMain&#x27;
+            - &#x27;\RequiredPrivileges&#x27;
+            - &#x27;\ObjectName&#x27;
+    filter_known:
+        Image|startswith:
+            - &#x27;C:\Windows\System32\services.exe&#x27;
+            - &#x27;C:\Windows\System32\msiexec.exe&#x27;
+    condition: service_key and sensitive_value and not filter_known
+level: high</code></pre></figure>
+<p>Tune the filter against your own software deployment tooling rather than ours. A write to <code>LaunchProtected</code> on a service that is not your endpoint agent should produce close to zero legitimate events in a month. If it produces more, that number is itself worth knowing.</p>
+<p>In KQL against Defender-style tables:</p>
+<figure class="code"><pre><code>DeviceRegistryEvents
+| where RegistryKey startswith @&quot;HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\&quot;
+| where RegistryValueName in~ (&quot;LaunchProtected&quot;,&quot;ServiceDll&quot;,&quot;ImagePath&quot;,&quot;ServiceMain&quot;,&quot;RequiredPrivileges&quot;)
+| where InitiatingProcessFileName !in~ (&quot;services.exe&quot;,&quot;msiexec.exe&quot;,&quot;trustedinstaller.exe&quot;)
+| project Timestamp, DeviceName, RegistryKey, RegistryValueName, RegistryValueData,
+          InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessAccountName</code></pre></figure>
+<p>Native equivalents, if you do not run Sysmon: Security event 4657 for registry value modification, which requires a SACL on the Services key and is worth configuring; Security event 4697 and System event 7045 for service installation; System event 7040 for start type change.</p>
+<p><strong>svchost.exe from the wrong place.</strong> Sysmon event ID 1, or process creation telemetry generally:</p>
+<figure class="code"><pre><code>Image|endswith: &#x27;\svchost.exe&#x27;
+AND NOT Image: &#x27;C:\Windows\System32\svchost.exe&#x27;
+AND NOT Image: &#x27;C:\Windows\SysWOW64\svchost.exe&#x27;</code></pre></figure>
+<p>Also worth flagging: <code>svchost.exe</code> whose parent is not <code>services.exe</code>, and <code>svchost.exe</code> running with a command line lacking the usual <code>-k &lt;group&gt;</code> pattern.</p>
+<p><strong>Binary version regression.</strong> The more precise version of the above, and the one that catches technique two even when the file sits in the right directory. Compare the file version of <code>svchost.exe</code> and of service DLLs against the build version of the operating system. A validly Microsoft-signed <code>svchost.exe</code> whose version predates the host&#x27;s own build is not a normal state for a patched machine. The same check applied to <code>tapisrv.dll</code> and friends catches technique one. Most organisations have the data for this in their software inventory and never run the query.</p>
+<p><strong>Handle requests against protected processes.</strong> Sysmon event ID 10 (process access), filtered to targets that are your anti-malware agent and <code>lsass.exe</code>, looking at <code>GrantedAccess</code> masks that include read or terminate rights. The signal to hunt is a <em>successful</em> open against a PPL target from a process that is not itself expected to hold that right, because that success implies the requester is protected.</p>
+<p><strong>Service state churn.</strong> A service being stopped, reconfigured and started within a short window, where the reconfiguration touched any of the values above. Correlate event 7040 and 7045 against 7036 state changes on a per-service basis with a window of a few minutes.</p>
+<p><strong>Agent health as a detection source.</strong> If your EDR stops reporting, that is an alert, not a maintenance ticket. Build the heartbeat check and route it somewhere the endpoint cannot influence. Termination of a protected agent by a protected attacker produces a very quiet signal locally and a very loud one at the console, provided someone is watching for absence.</p>
+<h2 id="hardening-in-order">Hardening, in order</h2>
+<ol><li><strong>Deploy Credential Guard.</strong> It does not stop any of this, and it removes the primary objective. With Credential Guard, NTLM hashes and Kerberos ticket-granting tickets live in LSAISO at virtual trust level 1, outside the LSASS address space the dump reaches. An attacker who achieves PPL on a Credential Guard host has spent a lot of effort to dump a process that no longer holds the secrets.</li><li><strong>Block the older binaries with application control.</strong> WDAC or AppLocker file rules that constrain <code>svchost.exe</code> to the expected version range are the direct counter to technique two. This is the control that most closely matches the actual attack, and it is the one almost nobody has configured, because signed-by-Microsoft is usually treated as sufficient. Version matters as much as signer here.</li><li><strong>Audit the services hive.</strong> Enumerate every service with <code>LaunchProtected</code> set and confirm each one is expected. Do the same for services whose <code>ServiceDll</code> or <code>ImagePath</code> points outside <code>System32</code>, and for services with <code>SeDebugPrivilege</code> in <code>RequiredPrivileges</code>. Run this as a scheduled inventory query, not a one-off.</li><li><strong>Watch for protection being removed, not only added.</strong> The inverse attack is simpler than everything above: clear <code>LaunchProtected</code> on the endpoint agent&#x27;s own service and restart it, and the agent comes back unprotected and killable. This is the step people forget. Every detection in this article is written around an attacker granting themselves PPL, and the cheaper move is taking it away from you. Alert on deletion and on a value change to 0 with the same severity as a change to 2.</li><li><strong>Accept the boundary.</strong> Local administrator is, by Microsoft&#x27;s stated model, sufficient to reach PPL. Design accordingly: treat administrative access to an endpoint as equivalent to full compromise of that endpoint including its agent, and put your real integrity controls somewhere the endpoint cannot reach. That means off-host log retention, and it means not treating &quot;the agent reported nothing&quot; as evidence of anything.</li></ol>
+<p>Point 5 is the uncomfortable one, and it generalises past Windows. The pattern repeats in every management plane: in <a href="/blog/fortimanager-cve-2026-147577/">the FortiManager authentication bypass</a>, the appliance that manages the firewalls is also the appliance whose logs describe what happened to them. A control that can be edited by the thing it is supposed to constrain is a control on paper.</p>
+<section class="sources"><h2 id="sources">Sources</h2><ol><li><a href="https://unit42.paloaltonetworks.com/bypassing-windows-ppl-pplhost/" target="_blank" rel="noopener nofollow">Unit 42, Pushing the boundaries of PPL, EDR tampering via PPLhost</a></li><li><a href="https://learn.microsoft.com/en-us/windows/security/identity-protection/credential-guard/" target="_blank" rel="noopener nofollow">Microsoft Learn, Credential Guard overview</a></li><li><a href="https://learn.microsoft.com/en-us/windows/win32/services/protecting-anti-malware-services-" target="_blank" rel="noopener nofollow">Microsoft Learn, protecting anti-malware services</a></li><li><a href="https://blog.scrt.ch/2021/04/16/ghost-in-the-ppl-part-1-bypassing-protected-process-light/" target="_blank" rel="noopener nofollow">SCRT, Ghost in the PPL</a></li></ol></section>
+<aside class="byline"><p><strong>Red Team Leaders Research</strong></p><p>We run AI-powered penetration tests and teach offensive security to more than 120,000 students. This analysis is built from the vendor advisories and primary research listed above. It is written for defenders and authorized testers.</p></aside>
+      </div>
+
+      <div class="wrap">
+<section class="post-cta"><h2>Train on this</h2><p>Red Team Leaders Academy turns the techniques in this analysis into hands-on labs. More than 120,000 students train with us.</p><ul class="course-cards"><li><a href="https://courses.redteamleaders.com/courses/ee129af3-691b-4149-bcb1-a4b889d63054"><span class="course-kind">Course</span><h3>EDR Internals for Evasion</h3><p>Understanding EDR architecture and learning evasion techniques.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/3488bfd3-025e-48c5-b776-3061f77a5f05"><span class="course-kind">Course</span><h3>Windows Internals and API v1</h3><p>NT structures, syscalls, hooks, and the layers between.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/ba24b200-1dec-4005-a851-a1dda1703344"><span class="course-kind">Course</span><h3>Windows Drivers and Kernel Exploitation Professional</h3><p>BYOVD attacks, Windows kernel exploitation, driver reverse engineering, and advanced red team techniques.</p><span class="card-cta">Open on the course platform</span></a></li></ul><a href="https://courses.redteamleaders.com/" class="btn btn-black btn-xl">Access all courses</a></section>
+<section class="related"><h2>More research</h2><ul class="cat-list"><li class="cat-item"><a href="/blog/exchange-owa-cve-2026-145693/"><h3>Exchange OWA CVE-2026-145693: An Exploited Zero-Day With No Patch, Only a CSP Header</h3><p>Microsoft confirmed exploitation of a cross-site scripting flaw in Outlook on the web on December 6 and shipped no code fix. The only control is an IIS rewrite rule that appends script-src-attr none to the OWA Content Security Policy, and it does nothing for Internet Explorer mode. Here is what the mitigation tells you about the bug, and how to verify it actually applied.</p></a></li><li class="cat-item"><a href="/blog/fortimanager-cve-2026-147577/"><h3>FortiManager CVE-2026-147577: Authentication Bypass on the Box That Holds Every Firewall Policy</h3><p>Fortinet found CVE-2026-147577 being exploited on FortiManager before it shipped a fix. An unauthenticated HTTPS request to the admin interface yields administrator access to the appliance that stores, versions and pushes the configuration of every firewall you own. Root cause, blast radius, IOCs and the response order.</p></a></li><li class="cat-item"><a href="/blog/gt13-ai-assisted-intrusion-campaign/"><h3>GT13 and the AI Loop: A Model Found the Bug, an Agent Harness Used the Server</h3><p>GreyNoise tracked an operator through 22 organisations and 24 Check Point management servers, and assessed it was running an agentic harness. The relay it pivoted through was a Rejetto HFS box vulnerable to CVE-2026-61500, a session forgery bug an AI model found. The forensic tells are not what you would expect.</p></a></li></ul></section>
+      </div>
+    </article>
+
+  </main>
+
+  <a href="https://courses.redteamleaders.com/" class="sticky-cta">Access courses</a>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a href="/" class="brand brand-footer" aria-label="Red Team Leaders home">
+          <img src="/assets/logo-full.png" alt="Red Team Leaders, Cybersecurity Training" width="240" height="80" class="footer-logo">
+        </a>
+        <p class="footer-note">AI-powered offensive security and education.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://courses.redteamleaders.com/">Access courses</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/academy/">Academy</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs subscription</a>
+        <a href="/#services">Services</a>
+        <a href="https://github.com/CyberSecurityUP">GitHub</a>
+        <a href="/return-policy.html">Refunds and Returns Policy</a>
+      </nav>
+    </div>
+    <div class="wrap footer-legal">
+      <p>&copy; <span id="year">2026</span> Red Team Leaders. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="/script.js?v=7" defer></script>
+</body>
+</html>
