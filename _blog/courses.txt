@@ -142,3 +142,4 @@ exams|92f9ada1-f557-450f-a21f-8ae56c42bb0f|Certified Threat Intelligence Governa
 exams|83510c76-7d7d-40db-bf5f-9f88984c29f8|Certified Web API PenTest Junior (CWAPJ)|Hands-on API hacking exam for junior pentesters.
 exams|d6e3b804-fbfa-43a1-95f3-f5b616c98bee|Certified Web API PenTest Professional (CWAPP)|Hands-on API hacking exam for professional pentesters.
 exams|6dd6c07f-b8f5-49a5-aa0c-6e4da3fe1819|Certified Windows Drivers Exploitation v1 (CWDE)|Practical Windows drivers exploitation.
+courses|93f2c831-7c91-467c-bd56-b4b2a0d492f8|ARTEX: Autonomous Penetration Testing - From Zero to Advanced|Self-hosted, LLM-driven autonomous pentesting across 15 lessons: dual-graph architecture, sandbox isolation, evidence-driven findings, multi-provider LLM rotation and real engagement workflows.
