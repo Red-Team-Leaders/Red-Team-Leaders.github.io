@@ -402,3 +402,8 @@ h1, h2, h3 { margin: 0; }
   .latest .post-card:not(:nth-child(3n+1)) { border-left: 0; }
   .latest .post-card a, .latest .post-card:nth-child(3n+1) a { padding-left: 0; padding-right: 0; }
 }
+
+.diagram { margin: 0 0 26px; padding: 22px 20px; background: #0a0a0a; border: 1px solid var(--line); border-left: 3px solid var(--red); overflow-x: auto; }
+.diagram .mermaid { display: flex; justify-content: center; min-width: 0; }
+.diagram .mermaid svg { max-width: 100%; height: auto; }
+.diagram .mermaid:not([data-processed]) { white-space: pre; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; color: var(--grey); justify-content: flex-start; }

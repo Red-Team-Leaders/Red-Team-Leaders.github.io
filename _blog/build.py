@@ -111,6 +111,10 @@ def render(body):
                 block.append(lines[i])
                 i += 1
             i += 1
+            if lang.lower() == "mermaid":
+                out.append('<figure class="diagram"><div class="mermaid">%s</div></figure>'
+                           % E("\n".join(block)))
+                continue
             label = ('<span class="code-lang">%s</span>' % E(lang)) if lang else ""
             out.append('<figure class="code">%s<pre><code>%s</code></pre></figure>'
                        % (label, E("\n".join(block))))
@@ -243,6 +247,28 @@ def chrome():
 HEADER, FOOTER, HEAD_COMMON = chrome()
 STICKY = '  <a href="%s/" class="sticky-cta">Access courses</a>' % COURSES
 
+
+
+MERMAID_HEAD = """  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      securityLevel: 'strict',
+      theme: 'base',
+      themeVariables: {
+        darkMode: true,
+        background: '#0a0a0a',
+        primaryColor: '#141414',
+        primaryBorderColor: '#c81e26',
+        primaryTextColor: '#e4e4e4',
+        lineColor: '#6b6b6b',
+        secondaryColor: '#161616',
+        tertiaryColor: '#0e0e0e',
+        fontFamily: 'ui-sans-serif, system-ui, sans-serif',
+        fontSize: '15px'
+      }
+    });
+  </script>"""
 
 def page(title, description, canonical, body, ld, extra_head=""):
     return """<!DOCTYPE html>
@@ -435,7 +461,8 @@ def build_post(post, others):
     out_dir = os.path.join(BLOG_DIR, post["slug"])
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as handle:
-        handle.write(page(post["title"] + " | Red Team Leaders", post["excerpt"], url, body, ld))
+        extra = MERMAID_HEAD if 'class="mermaid"' in body else ""
+        handle.write(page(post["title"] + " | Red Team Leaders", post["excerpt"], url, body, ld, extra))
 
 
 def byline(post):

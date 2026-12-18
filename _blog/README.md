@@ -55,6 +55,20 @@ Headings `##` and `###` (h2 headings become the table of contents), paragraphs,
 `> ` blockquotes which render as a callout box, tables, `**bold**`, `*italic*`,
 `` `code` ``, `[links](url)` and `---` horizontal rules.
 
+A fenced block labelled `mermaid` renders as a diagram instead of as code:
+
+```
+​```mermaid
+flowchart LR
+  A[Unauthenticated request] --> B[Auth bypass]
+  B --> C[Admin session]
+```​
+```
+
+Mermaid is loaded from a CDN and only on pages that actually contain a diagram.
+Use it for the exploitation chain and the blast radius. Keep node labels short,
+because the diagram has to stay readable on a phone.
+
 Internal links such as `/blog/other-post/` are kept in the same tab. External
 links open in a new tab automatically.
 
