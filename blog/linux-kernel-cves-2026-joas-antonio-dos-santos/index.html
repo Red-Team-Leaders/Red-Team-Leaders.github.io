@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>13 Linux Kernel CVEs in Four Months | Red Team Leaders</title>
+  <meta name="description" content="13 Linux kernel CVEs by Joas Antonio dos Santos: SIP, IPVS, USB, Bluetooth and 802.15.4 bugs. Root cause, vulnerable code, fix, detection and response.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://redteamleaders.com/blog/linux-kernel-cves-2026-joas-antonio-dos-santos/">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Red Team Leaders">
+  <meta property="og:title" content="13 Linux Kernel CVEs in Four Months | Red Team Leaders">
+  <meta property="og:description" content="13 Linux kernel CVEs by Joas Antonio dos Santos: SIP, IPVS, USB, Bluetooth and 802.15.4 bugs. Root cause, vulnerable code, fix, detection and response.">
+  <meta property="og:url" content="https://redteamleaders.com/blog/linux-kernel-cves-2026-joas-antonio-dos-santos/">
+  <meta property="og:image" content="https://redteamleaders.com/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="13 Linux Kernel CVEs in Four Months | Red Team Leaders">
+  <meta name="twitter:description" content="13 Linux kernel CVEs by Joas Antonio dos Santos: SIP, IPVS, USB, Bluetooth and 802.15.4 bugs. Root cause, vulnerable code, fix, detection and response.">
+  <meta name="twitter:image" content="https://redteamleaders.com/assets/og-image.png">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/assets/favicon.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=7">
+
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BlogPosting",
+   "@id": "https://redteamleaders.com/blog/linux-kernel-cves-2026-joas-antonio-dos-santos/#article",
+   "headline": "13 Linux Kernel CVEs in Four Months: Root Causes, Code and How Each Bug Was Found",
+   "description": "A technical walkthrough of the 13 Linux kernel CVEs assigned to fixes written by Joas Antonio dos Santos, Founder of Red Team Leaders, between August and December 2026. Netfilter parsers, IPv6, Bluetooth, USB, 802.15.4, GTP, MCTP, mlx5 and hugetlbfs, with the vulnerable code, the fix and the research behind each one.",
+   "datePublished": "2026-12-18",
+   "dateModified": "2026-12-18",
+   "inLanguage": "en",
+   "url": "https://redteamleaders.com/blog/linux-kernel-cves-2026-joas-antonio-dos-santos/",
+   "image": "https://redteamleaders.com/assets/og-image.png",
+   "articleSection": "Vulnerability analysis",
+   "keywords": "Linux kernel CVE, CVE-2026-90141, CVE-2026-98077, CVE-2026-99191, CVE-2026-139134, CVE-2026-139141, CVE-2026-143123, CVE-2026-143141, CVE-2026-143265, CVE-2026-143349, CVE-2026-143519, CVE-2026-143582, CVE-2026-143620, CVE-2026-145977, netfilter, nf_conntrack_sip, ipvs, kernel vulnerability research, Joas Antonio dos Santos, Red Team Leaders",
+   "author": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/",
+    "logo": {
+     "@type": "ImageObject",
+     "url": "https://redteamleaders.com/assets/logo.png"
+    }
+   },
+   "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://redteamleaders.com/blog/linux-kernel-cves-2026-joas-antonio-dos-santos/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Home",
+     "item": "https://redteamleaders.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Blog",
+     "item": "https://redteamleaders.com/blog/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "13 Linux Kernel CVEs in Four Months: Root Causes, Code and How Each Bug Was Found",
+     "item": "https://redteamleaders.com/blog/linux-kernel-cves-2026-joas-antonio-dos-santos/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Who found these Linux kernel vulnerabilities?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The fixes behind all 13 CVEs were written by Joas Antonio dos Santos, Founder of Red Team Leaders. Nine of the bugs were found in his own research. Four were first reported or flagged by others, namely syzbot for hugetlbfs, Guikun Yang for MCTP and the Sashiko review bot for Open vSwitch and mlx5, and he analysed them and wrote the fixes. The article says which is which."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What CVSS score do these CVEs have?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "None. The Linux kernel CNA does not assign CVSS scores, because the impact of a kernel bug depends on how each system is configured. Distributions and vendors score them for their own products. The article describes the attacker position and impact for each bug instead."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Which of these bugs is the most severe?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "CVE-2026-143519 in the smsc75xx USB Ethernet driver. A malicious USB device can make the driver copy almost 4 GiB into a small heap buffer, which corrupts kernel memory. CVE-2026-143582 in mac802154 llsec is the most exposed, because a station in radio range can crash a node without any key material."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Am I affected?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "If you run a kernel from before the fixes landed in your stable branch and use the affected subsystem, yes. The fixes are in mainline and have been backported to the supported stable trees. Update to the latest stable release of your branch, or check each CVE record for the exact fixed versions."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is there exploit code?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. This article explains the root cause and the fix for each bug. It does not include proof-of-concept or exploit code."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Red Team Leaders home">
+        <img src="/assets/logo-mark.png" alt="" width="40" height="40" class="brand-mark">
+        <span class="brand-name">Red Team Leaders</span>
+      </a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <a href="/#courses">Courses</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/#services">Services</a>
+        <a href="/#contact">Contact</a>
+        <a href="https://courses.redteamleaders.com/" class="nav-cta">Access courses</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <div class="wrap post-head">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a> <span>/</span> <a href="/blog/">Blog</a> <span>/</span> <span>Vulnerability analysis</span>
+        </nav>
+        <p class="post-meta"><span class="post-cat">Vulnerability analysis</span><time datetime="2026-12-18">December 18, 2026</time><span>22 min read</span></p>
+        <h1 class="post-title">13 Linux Kernel CVEs in Four Months: Root Causes, Code and How Each Bug Was Found</h1>
+        <p class="post-dek">Out-of-bounds reads in packet parsers, an integer wrap that turns into a 4 GiB memcpy, a remote BUG() over 802.15.4 radio, use-after-frees in RCU paths. Research and patches by <strong>Joas Antonio dos Santos, Founder of Red Team Leaders</strong>. Every fix below is merged in mainline and has a CVE assigned by the Linux kernel CNA.</p>
+      </div>
+
+      <div class="wrap post-body">
+<aside class="takeaways" aria-labelledby="takeaways-title"><h2 id="takeaways-title">Key takeaways</h2><ul><li>Thirteen Linux kernel CVEs were assigned between August and December 2026 to fixes authored by Joas Antonio dos Santos, Founder of Red Team Leaders. All of them are merged in mainline and backported to the stable trees.</li><li>Most of the bugs sit in code that parses data an attacker controls, such as SIP and FTP payloads, IPv6 extension headers, USB descriptors and 802.15.4 frames.</li><li>The most serious is CVE-2026-143519 in the smsc75xx USB Ethernet driver, where a 32-bit wrap turns a short frame length into a memcpy of almost 4 GiB into a small heap buffer.</li><li>CVE-2026-143582 lets a station in radio range crash an 802.15.4 node with llsec enabled using one unauthenticated frame, with no key material.</li><li>The research combined targeted source review with userspace harnesses, QEMU and KASAN. Each finding was checked against existing fixes before it was reported.</li></ul></aside>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#how-the-linux-kernel-assigns-cves">How the Linux kernel assigns CVEs</a></li><li><a href="#the-13-cves-at-a-glance">The 13 CVEs at a glance</a></li><li><a href="#how-the-research-was-done">How the research was done</a></li><li><a href="#cve-2026-90141-integer-overflow-in-the-ipvs-ftp-helper">CVE-2026-90141: integer overflow in the IPVS FTP helper</a></li><li><a href="#cve-2026-98077-one-byte-out-of-bounds-read-in-the-sip-helper">CVE-2026-98077: one-byte out-of-bounds read in the SIP helper</a></li><li><a href="#cve-2026-99191-calipso-breaks-the-length-of-big-tcp-packets">CVE-2026-99191: CALIPSO breaks the length of BIG TCP packets</a></li><li><a href="#cve-2026-139141-uninitialised-stack-byte-in-dcb-netlink-repl">CVE-2026-139141: uninitialised stack byte in DCB netlink replies</a></li><li><a href="#cve-2026-139134-leaked-skb-in-mctp-reassembly">CVE-2026-139134: leaked skb in MCTP reassembly</a></li><li><a href="#cve-2026-143123-open-vswitch-misreads-ipv6-extension-headers">CVE-2026-143123: Open vSwitch misreads IPv6 extension headers</a></li><li><a href="#cve-2026-143141-remote-memory-leak-in-gtp-echo-handling">CVE-2026-143141: remote memory leak in GTP echo handling</a></li><li><a href="#cve-2026-143265-out-of-bounds-read-in-sip-transport-parsing">CVE-2026-143265: out-of-bounds read in SIP transport parsing</a></li><li><a href="#cve-2026-143349-use-after-free-in-mlx5-macsec">CVE-2026-143349: use-after-free in mlx5 MACsec</a></li><li><a href="#cve-2026-143519-a-4-gib-memcpy-from-a-malicious-usb-device">CVE-2026-143519: a 4 GiB memcpy from a malicious USB device</a></li><li><a href="#cve-2026-143582-remote-bug-in-ieee-802154-link-layer-securit">CVE-2026-143582: remote BUG() in IEEE 802.15.4 link-layer security</a></li><li><a href="#cve-2026-143620-use-after-free-in-the-qualcomm-bluetooth-mem">CVE-2026-143620: use-after-free in the Qualcomm Bluetooth memdump path</a></li><li><a href="#cve-2026-145977-hugetlbfs-tracepoint-reads-a-freed-superbloc">CVE-2026-145977: hugetlbfs tracepoint reads a freed superblock</a></li><li><a href="#patterns-worth-remembering">Patterns worth remembering</a></li><li><a href="#detection">Detection</a></li><li><a href="#response-checklist">Response checklist</a></li><li><a href="#patch-status">Patch status</a></li></ol></nav>
+<p>Between August and December 2026, the Linux kernel CNA assigned 13 CVEs to fixes written by <strong>Joas Antonio dos Santos, Founder of Red Team Leaders</strong>. They cover netfilter connection tracking, IPVS, IPv6 labelling, Open vSwitch, GTP, MCTP, DCB, the mlx5 driver, USB networking, IEEE 802.15.4 link-layer security, Bluetooth and hugetlbfs.</p>
+<p>This post walks through every one of them: what the code did, why it was wrong, how it was fixed and how the bug was found. The code shown is the real upstream code and the real fix. There is no proof-of-concept or exploit code here.</p>
+<aside class="callout">A note on credit. Nine of these bugs came out of Joas&#x27;s own research. Four were first reported or flagged by someone else (syzbot, a researcher on the MCTP list and an automated review bot), and Joas did the analysis and wrote the fix that received the CVE. Each section says which case it is.</aside>
+<h2 id="how-the-linux-kernel-assigns-cves">How the Linux kernel assigns CVEs</h2>
+<p>Since 2024 the Linux kernel project is its own CVE Numbering Authority. It does not wait for researchers to request CVEs. Instead, the CNA team reviews every fix that is backported to the stable trees and assigns a CVE to any fix that resolves a vulnerability. Fixes for functional bugs that cannot be triggered by an attacker do not get one.</p>
+<p>Two consequences matter for reading this list:</p>
+<ul><li>A CVE is assigned to a <strong>fix commit</strong>, not to a person. The records list the commit, the affected versions and the fixed versions.</li><li>The kernel CNA does <strong>not</strong> publish CVSS scores. Impact depends on configuration, so scoring is left to distributions. Below, each bug is described by attacker position and impact instead.</li></ul>
+<h2 id="the-13-cves-at-a-glance">The 13 CVEs at a glance</h2>
+<div class="table-wrap"><table><thead><tr><th>CVE</th><th>Subsystem</th><th>Bug class</th><th>Who can trigger it</th></tr></thead><tbody><tr><td>CVE-2026-90141</td><td>IPVS FTP helper</td><td>Integer overflow</td><td>Remote FTP server behind an IPVS load balancer</td></tr><tr><td>CVE-2026-98077</td><td>nf_conntrack_sip</td><td>Out-of-bounds read</td><td>Remote SIP peer</td></tr><tr><td>CVE-2026-99191</td><td>CALIPSO (IPv6)</td><td>Wrong length with BIG TCP</td><td>Remote traffic forwarded to a CALIPSO-labelled network</td></tr><tr><td>CVE-2026-139134</td><td>MCTP</td><td>Memory leak</td><td>MCTP peer</td></tr><tr><td>CVE-2026-139141</td><td>DCB netlink</td><td>Uninitialised stack read</td><td>Unprivileged local user</td></tr><tr><td>CVE-2026-143123</td><td>Open vSwitch</td><td>Flow key misclassification</td><td>Remote IPv6 sender</td></tr><tr><td>CVE-2026-143141</td><td>GTP</td><td>Memory leak</td><td>Remote GTP peer</td></tr><tr><td>CVE-2026-143265</td><td>nf_conntrack_sip</td><td>Out-of-bounds read</td><td>Remote SIP peer</td></tr><tr><td>CVE-2026-143349</td><td>mlx5 MACsec</td><td>Use-after-free</td><td>Race between transmit and SA removal</td></tr><tr><td>CVE-2026-143519</td><td>smsc75xx USB Ethernet</td><td>Heap overflow</td><td>Malicious USB device</td></tr><tr><td>CVE-2026-143582</td><td>mac802154 llsec</td><td>Remote BUG()</td><td>Station in 802.15.4 radio range</td></tr><tr><td>CVE-2026-143620</td><td>Bluetooth hci_qca</td><td>Use-after-free and double free</td><td>Bluetooth controller</td></tr><tr><td>CVE-2026-145977</td><td>hugetlbfs</td><td>Use-after-free</td><td>Local user, with the tracepoint enabled</td></tr></tbody></table></div>
+<h2 id="how-the-research-was-done">How the research was done</h2>
+<p>Most of the work followed one loop.</p>
+<ol><li><strong>Pick attack surface, not files.</strong> The starting question was always &quot;where does the kernel parse bytes that someone else chose?&quot; That points at connection tracking helpers that read SIP and FTP text, IPv6 option and extension header walkers, USB and Bluetooth drivers that trust lengths reported by a device, and radio protocols that process frames before they are authenticated.</li><li><strong>Pattern-driven source review.</strong> The parsers were read looking for a short list of patterns: lengths that are never checked, unsigned arithmetic that can wrap, frees that leave a pointer behind, RCU readers racing a plain <code>kfree()</code>. Most candidates turned out to be safe. Every one was checked against the source before going further.</li><li><strong>Variant analysis.</strong> When a bug class was fixed in one place, the same pattern was searched for in sibling code. CVE-2026-90141 is a direct example: the conntrack FTP helper had been fixed for the same overflow years earlier, and the IPVS copy of the parser had not.</li><li><strong>Proof before report.</strong> Findings were confirmed with userspace harnesses built from the verbatim kernel functions under AddressSanitizer, with QEMU guests running KASAN kernels, or, for hardware-only paths, with a careful argument in the commit message about what was and was not tested.</li><li><strong>Deduplication.</strong> Before anything was sent, the bug was checked against mainline, the maintainer trees, the mailing list archives and existing CVEs, so that nobody&#x27;s earlier fix was duplicated.</li><li><strong>Fix upstream.</strong> Every bug was reported as a patch to the public mailing list of its subsystem, reviewed by the maintainers and merged.</li></ol>
+<p>The rest of this post goes CVE by CVE.</p>
+<h2 id="cve-2026-90141-integer-overflow-in-the-ipvs-ftp-helper">CVE-2026-90141: integer overflow in the IPVS FTP helper</h2>
+<p><strong>Subsystem:</strong> <code>net/netfilter/ipvs/ip_vs_ftp.c</code>. <strong>Credit:</strong> found and fixed by Joas Antonio dos Santos. <strong>Affected since:</strong> the start of git history (Linux 2.6.12).</p>
+<p>IPVS is the in-kernel layer 4 load balancer. FTP is awkward for any NAT or load balancer, because the address and port of the data connection travel as ASCII text inside the payload of the control connection. In passive mode the server answers <code>PASV</code> with a line such as:</p>
+<figure class="code"><pre><code>227 Entering Passive Mode (192,168,1,10,195,80)</code></pre></figure>
+<p>The first four numbers are the IPv4 address and the last two encode the port (<code>195 * 256 + 80</code>). <code>ip_vs_ftp_get_addrport()</code> parses this text digit by digit so that IPVS can expect the data connection.</p>
+<p>The accumulators had no upper bound. Address octets were collected into an <code>unsigned char</code> and the extended-mode port into a <code>__u16</code>:</p>
+<figure class="code"><span class="code-lang">c</span><pre><code>unsigned char p[6];
+__u16 hport;
+...
+p[i] = p[i]*10 + c - &#x27;0&#x27;;     /* &quot;999&quot; silently wraps modulo 256 */
+...
+hport = hport * 10 + *s - &#x27;0&#x27;; /* &quot;65536&quot; silently becomes 0 */</code></pre></figure>
+<p>A server, or anything that can inject into the FTP control stream, can send a syntactically invalid value that wraps to a port or address of its choice. For example <code>70000</code> wraps to port 4464. IPVS then creates its expectation for a port that the text never actually named. That breaks the assumption every FTP-aware middlebox relies on, that the data connection it opens matches what the control channel said.</p>
+<p>The netfilter conntrack FTP helper had exactly the same defect and was fixed years ago in commit <code>2b413fc689ba</code> (&quot;netfilter: nf_conntrack_ftp: avoid u16 overflows&quot;). The IPVS copy of the parser was never updated. The fix applies the same logic:</p>
+<figure class="code"><span class="code-lang">diff</span><pre><code>-	__u16 hport;
++	__u32 hport;
+...
+-				p[i] = p[i]*10 + c - &#x27;0&#x27;;
++				unsigned int val = p[i] * 10 + c - &#x27;0&#x27;;
++
++				if (val &gt; 255)
++					return -1;
++				p[i] = val;
+...
+ 		hport = hport * 10 + *s - &#x27;0&#x27;;
++		if (hport &gt; 65535)
++			return -1;</code></pre></figure>
+<p><strong>How it was found:</strong> variant analysis. Starting from the old conntrack FTP fix, the question was simply whether the same parsing logic existed anywhere else in the tree. It did.</p>
+<h2 id="cve-2026-98077-one-byte-out-of-bounds-read-in-the-sip-helper">CVE-2026-98077: one-byte out-of-bounds read in the SIP helper</h2>
+<p><strong>Subsystem:</strong> <code>net/netfilter/nf_conntrack_sip.c</code>. <strong>Credit:</strong> found and fixed by Joas Antonio dos Santos. <strong>Affected since:</strong> 2008 (commit <code>ea45f12a2766d</code>).</p>
+<p>The SIP connection tracking helper parses SIP headers inside UDP and TCP payloads so that it can open the RTP media streams that SIP negotiates. SIP data in the skb is not NUL-terminated, so every helper function takes a <code>limit</code> pointer and has to signal &quot;no more data&quot; correctly.</p>
+<p>Two sibling functions used two different conventions. <code>sip_follow_continuation()</code> returns <code>NULL</code> when it runs out of data. <code>sip_skip_whitespace()</code> returned <code>dptr</code> unchanged, which at that point is equal to <code>limit</code>. Its caller only checks for <code>NULL</code>:</p>
+<figure class="code"><span class="code-lang">c</span><pre><code>dptr = sip_skip_whitespace(dptr, limit);
+if (dptr == NULL)
+        break;
+if (*dptr != &#x27;:&#x27; || ++dptr &gt;= limit)   /* reads *limit */
+        break;</code></pre></figure>
+<p>A SIP message with a recognised header name followed only by spaces or tabs that run to the exact end of the payload, with no colon, makes the next statement read one byte past the end of the buffer.</p>
+<p>The fix makes both &quot;no more data&quot; outcomes return <code>NULL</code>, the convention both callers already expect:</p>
+<figure class="code"><span class="code-lang">diff</span><pre><code>-	return dptr;
++	return dptr &lt; limit ? dptr : NULL;</code></pre></figure>
+<p>One byte sounds small, but this code runs on traffic from the network on any host that loads the SIP helper, which includes many NAT gateways and VoIP-aware firewalls, and the bug had been present for more than 16 years.</p>
+<p><strong>How it was found:</strong> a targeted audit of netfilter&#x27;s text-protocol helpers, which started from an investigation of the H.323 helper. The mismatch between the two &quot;end of data&quot; conventions was the clue.</p>
+<h2 id="cve-2026-99191-calipso-breaks-the-length-of-big-tcp-packets">CVE-2026-99191: CALIPSO breaks the length of BIG TCP packets</h2>
+<p><strong>Subsystem:</strong> <code>net/ipv6/calipso.c</code>. <strong>Credit:</strong> found and fixed by Joas Antonio dos Santos, with fix suggestions from Eric Dumazet and Wang Zhan. <strong>Affected since:</strong> commit <code>81fbc812132c</code> (IPv6 BIG TCP).</p>
+<p>CALIPSO is the IPv6 security labelling option used with SELinux and NetLabel. When a packet is labelled, <code>calipso_skbuff_setattr()</code> inserts or resizes a hop-by-hop option and adjusts the IPv6 payload length by the size difference:</p>
+<figure class="code"><span class="code-lang">c</span><pre><code>payload = ntohs(ip6_hdr-&gt;payload_len);
+ip6_hdr-&gt;payload_len = htons(payload + len_delta);</code></pre></figure>
+<p>That arithmetic predates BIG TCP. With BIG TCP, GRO can build IPv6 packets larger than 65535 bytes and marks them with <code>payload_len == 0</code>, which tells <code>ipv6_payload_len()</code> to use <code>skb-&gt;len</code> instead. CALIPSO then writes <code>0 + len_delta</code> into the field, so the packet suddenly claims to be a few bytes long. Netfilter, conntrack and <code>sch_cake</code> all rely on that length. The same arithmetic also wraps when a normal packet grows past 65535 bytes.</p>
+<p>Testing on an arm64 QEMU kernel with a CALIPSO NetLabel mapping showed the problem clearly. A 70000 byte GSO packet came out with a payload length of 16 instead of the &quot;use skb-&gt;len&quot; marker. The fix stops doing arithmetic on the old value and recomputes it from the skb, the same way <code>ipv6_gro_complete()</code> does:</p>
+<figure class="code"><span class="code-lang">diff</span><pre><code>-		payload = ntohs(ip6_hdr-&gt;payload_len);
+-		ip6_hdr-&gt;payload_len = htons(payload + len_delta);
++		/* 0 above IPV6_MAXPLEN (BIG TCP), the real length otherwise */
++		ipv6_set_payload_len(ip6_hdr, skb-&gt;len - sizeof(*ip6_hdr));</code></pre></figure>
+<p><strong>How it was found:</strong> reviewing code that computes packet lengths from header fields, and asking what happens to each of those fields after BIG TCP changed what a valid IPv6 header looks like.</p>
+<h2 id="cve-2026-139141-uninitialised-stack-byte-in-dcb-netlink-repl">CVE-2026-139141: uninitialised stack byte in DCB netlink replies</h2>
+<p><strong>Subsystem:</strong> <code>net/dcb/dcbnl.c</code>. <strong>Credit:</strong> found and fixed by Joas Antonio dos Santos. <strong>Affected since:</strong> the i40e and ice DCB netlink support.</p>
+<p>Data Center Bridging netlink lets user space query priority flow control (PFC) settings. The core passes a stack <code>u8</code> to the driver&#x27;s <code>getpfccfg()</code> operation and copies it into the reply:</p>
+<figure class="code"><span class="code-lang">c</span><pre><code>netdev-&gt;dcbnl_ops-&gt;getpfccfg(netdev, i - DCB_PFC_UP_ATTR_0, &amp;value);
+ret = nla_put_u8(skb, i, value);</code></pre></figure>
+<p>The operation returns <code>void</code>, so the core cannot tell whether the driver wrote anything. The i40e and ice drivers only write the value when DCBX is host managed and in CEE mode. In their normal configuration, firmware managed DCBX, they return without touching it, and the reply contains whatever was on the stack. <code>dcb_doit()</code> only requires <code>CAP_NET_ADMIN</code> for set commands, so the get commands are open to unprivileged users.</p>
+<p>The impact is a one-byte kernel stack information leak per reply. The fix initialises the value before every call:</p>
+<figure class="code"><span class="code-lang">diff</span><pre><code>+		value = 0;
+ 		netdev-&gt;dcbnl_ops-&gt;getpfccfg(netdev, i - DCB_PFC_UP_ATTR_0,
+ 		                             &amp;value);</code></pre></figure>
+<p><strong>How it was found:</strong> code inspection of netlink handlers that fill replies through driver callbacks returning <code>void</code>, followed by checking each driver implementation for early returns.</p>
+<h2 id="cve-2026-139134-leaked-skb-in-mctp-reassembly">CVE-2026-139134: leaked skb in MCTP reassembly</h2>
+<p><strong>Subsystem:</strong> <code>net/mctp/route.c</code>. <strong>Credit:</strong> reported by Guikun Yang; analysed and fixed by Joas Antonio dos Santos, acked by MCTP maintainer Jeremy Kerr. <strong>Affected since:</strong> commit <code>4a992bbd3650</code> (MCTP fragmentation and reassembly).</p>
+<p>MCTP is the management protocol used between components inside a server, such as BMCs and NICs. When a start-of-message fragment arrives, <code>mctp_frag_queue()</code> stores the skb in <code>key-&gt;reasm_head</code> before the new key is published with <code>mctp_key_add()</code>.</p>
+<p>If <code>mctp_key_add()</code> fails, for example because another start-of-message packet for the same tag won the race, the error path only dropped the key reference. The key destructor frees the key but not <code>reasm_head</code>, and since the key was never added to any list, neither the expiry worker nor socket teardown can find it. The fragment leaks. The fix frees it on that path:</p>
+<figure class="code"><span class="code-lang">diff</span><pre><code> 			rc = mctp_key_add(key, msk);
+-			if (!rc)
++			if (!rc) {
+ 				trace_mctp_key_acquire(key);
++			} else {
++				kfree_skb(key-&gt;reasm_head);
++				key-&gt;reasm_head = NULL;
++			}</code></pre></figure>
+<p>A peer that can keep triggering the race can make the receiver leak memory over time.</p>
+<h2 id="cve-2026-143123-open-vswitch-misreads-ipv6-extension-headers">CVE-2026-143123: Open vSwitch misreads IPv6 extension headers</h2>
+<p><strong>Subsystem:</strong> <code>net/openvswitch/flow.c</code>. <strong>Credit:</strong> first flagged by the Sashiko automated review as a pre-existing issue; analysed, confirmed and fixed by Joas Antonio dos Santos, reviewed by Simon Horman, Aaron Conole and Eelco Chaudron. <strong>Affected since:</strong> commit <code>28a3f0601727</code>.</p>
+<p>Open vSwitch can match flows on which IPv6 extension headers a packet carries. <code>get_ipv6_ext_hdrs()</code> walks the header chain to build that part of the flow key, but it advanced to the next header with <code>ipv6_optlen()</code> for every header type. That formula is only right for Hop-by-Hop, Destination Options and Routing headers:</p>
+<ul><li>An Authentication Header is <code>(hdrlen + 2) &lt;&lt; 2</code> bytes long, so the walk skipped the wrong amount and read the next &quot;header&quot; out of the ICV and payload.</li><li>A Fragment header is always 8 bytes, but the byte read as its length is a reserved field that the sender controls. A non-zero value made the walk skip up to 2048 bytes and miss the real headers.</li><li>In a non-first fragment, nothing after the Fragment header is a header at all, yet the walk kept parsing it.</li></ul>
+<p>The result is that the extension header bits in the flow key depended on bytes chosen by the sender. A remote host could make packets match, or miss, flows that filter on extension headers. All reads were bounded, so there is no memory corruption here; this is a classification bypass. The fix uses the correct length for each header type and stops at non-first fragments:</p>
+<figure class="code"><span class="code-lang">diff</span><pre><code>+		if (next_type == IPPROTO_FRAGMENT) {
++			...
++			if (fh-&gt;frag_off &amp; htons(IP6_OFFSET))
++				break;
++			start += sizeof(_fh);
++			next_type = fh-&gt;nexthdr;
++			continue;
++		}
+ ...
++		if (next_type == IPPROTO_AH)
++			start += ipv6_authlen(hp);
++		else
++			start += ipv6_optlen(hp);</code></pre></figure>
+<p><strong>How it was found:</strong> mining pre-existing issues that automated review had raised on unrelated patches and that nobody had fixed yet. The behaviour was confirmed with a userspace harness comparing the old and new walkers.</p>
+<h2 id="cve-2026-143141-remote-memory-leak-in-gtp-echo-handling">CVE-2026-143141: remote memory leak in GTP echo handling</h2>
+<p><strong>Subsystem:</strong> <code>drivers/net/gtp.c</code>. <strong>Credit:</strong> found and fixed by Joas Antonio dos Santos. <strong>Affected since:</strong> commit <code>d33bd757d362</code> (GTP echo support).</p>
+<p>GTP is the tunnelling protocol of mobile core networks. When a GTP echo response arrives, the kernel sends a netlink notification and returns the result of <code>genlmsg_multicast_netns()</code> to <code>gtp_encap_recv()</code>. When the notification is delivered, that result is <code>0</code>, and the receive path treats <code>0</code> as &quot;the skb has been consumed&quot;:</p>
+<figure class="code"><span class="code-lang">c</span><pre><code>switch (ret) {
+case 1:  /* pass up */  break;
+case 0:                 break;   /* assumed consumed */
+case -1: kfree_skb(skb); ret = 0; break;
+}</code></pre></figure>
+<p>The echo handlers only read the skb and never free it. Every echo response reported to a listener therefore leaks one skb. Echo responses are accepted from any peer when the kernel created the UDP sockets, so a remote host can exhaust memory on a GTP endpoint while a monitoring daemon is subscribed to the multicast group. The error paths had a related bug: negative errno values went back to the UDP stack, which interprets them as a request to resubmit the packet to another protocol.</p>
+<p>The fix returns <code>-1</code> when the notification cannot be built and consumes the skb once it has been handed to netlink:</p>
+<figure class="code"><span class="code-lang">diff</span><pre><code>-	return genlmsg_multicast_netns(&amp;gtp_genl_family, dev_net(gtp-&gt;dev),
+-				       msg, 0, GTP_GENL_MCGRP, GFP_ATOMIC);
++	genlmsg_multicast_netns(&amp;gtp_genl_family, dev_net(gtp-&gt;dev),
++				msg, 0, GTP_GENL_MCGRP, GFP_ATOMIC);
++	consume_skb(skb);
++
++	return 0;</code></pre></figure>
+<h2 id="cve-2026-143265-out-of-bounds-read-in-sip-transport-parsing">CVE-2026-143265: out-of-bounds read in SIP transport parsing</h2>
+<p><strong>Subsystem:</strong> <code>net/netfilter/nf_conntrack_sip.c</code>. <strong>Credit:</strong> found and fixed by Joas Antonio dos Santos, reviewed by Fernando Fernandez Mancera. <strong>Affected since:</strong> 2008.</p>
+<p>The second SIP bug is in <code>ct_sip_parse_transport()</code>, which reads the <code>transport=</code> parameter of a header and compares it with <code>TCP</code> or <code>UDP</code>:</p>
+<figure class="code"><span class="code-lang">c</span><pre><code>if (!strncasecmp(dptr + matchoff, &quot;TCP&quot;, strlen(&quot;TCP&quot;)))</code></pre></figure>
+<p>The comparison always reads three bytes, but nothing checked that the parameter value was three bytes long. When the value runs to the end of the payload, as in a <code>REGISTER</code> whose <code>Contact</code> header ends in <code>;transport=T</code> with no trailing CRLF, <code>matchlen</code> is 1 or 2 and <code>strncasecmp()</code> reads one or two bytes past the end of the skb data.</p>
+<p>A userspace harness built from the verbatim parser functions confirmed it under AddressSanitizer as a heap-buffer-overflow read of size 2. The fix checks the length first, as the SDP parser a few lines below already does:</p>
+<figure class="code"><span class="code-lang">diff</span><pre><code>-		if (!strncasecmp(dptr + matchoff, &quot;TCP&quot;, strlen(&quot;TCP&quot;)))
++		if (matchlen &gt;= 3 &amp;&amp; !strncasecmp(dptr + matchoff, &quot;TCP&quot;, 3))
+ 			*proto = IPPROTO_TCP;
+-		else if (!strncasecmp(dptr + matchoff, &quot;UDP&quot;, strlen(&quot;UDP&quot;)))
++		else if (matchlen &gt;= 3 &amp;&amp; !strncasecmp(dptr + matchoff, &quot;UDP&quot;, 3))</code></pre></figure>
+<p><strong>How it was found:</strong> after CVE-2026-98077, every parser in the SIP helper was reviewed for the same class of bug, comparisons and reads that assume more bytes than the matched length guarantees.</p>
+<h2 id="cve-2026-143349-use-after-free-in-mlx5-macsec">CVE-2026-143349: use-after-free in mlx5 MACsec</h2>
+<p><strong>Subsystem:</strong> <code>drivers/net/ethernet/mellanox/mlx5/core/lib/macsec_fs.c</code>. <strong>Credit:</strong> first flagged by the Sashiko automated review as a pre-existing issue; analysed and fixed by Joas Antonio dos Santos, reviewed by Simon Horman. <strong>Affected since:</strong> commit <code>d4ece08f4b1d</code>.</p>
+<p>The mlx5 driver keeps MACsec SCI entries in an rhashtable that the transmit path reads without locks, under <code>rcu_read_lock()</code>. Removing an entry did this:</p>
+<figure class="code"><span class="code-lang">c</span><pre><code>rhashtable_remove_fast(...);
+...
+kfree(fs_id_found);</code></pre></figure>
+<p>A transmit that looked the entry up just before it was removed can still be reading it when <code>kfree()</code> runs, which is a classic RCU use-after-free. Before a refactoring in commit <code>d4ece08f4b1d</code>, the table held a different structure that was freed with <code>kfree_rcu()</code>. The refactoring introduced <code>struct mlx5_fs_id</code> and lost the grace period. The fix restores it:</p>
+<figure class="code"><span class="code-lang">diff</span><pre><code> 	struct rhash_head hash;
++	struct rcu_head rcu;
+ };
+ ...
+-	kfree(fs_id_found);
++	kfree_rcu(fs_id_found, rcu);</code></pre></figure>
+<h2 id="cve-2026-143519-a-4-gib-memcpy-from-a-malicious-usb-device">CVE-2026-143519: a 4 GiB memcpy from a malicious USB device</h2>
+<p><strong>Subsystem:</strong> <code>drivers/net/usb/smsc75xx.c</code>. <strong>Credit:</strong> found and fixed by Joas Antonio dos Santos, reviewed by Andrew Lunn. <strong>Affected since:</strong> commit <code>1b3b2d9e772b</code>.</p>
+<p>This is the most serious bug in the list. The smsc75xx driver supports common USB 2.0 Gigabit Ethernet adapters. In <code>smsc75xx_rx_fixup()</code>, the length of each received frame comes from a command word written by the device. For every frame that is not the last one in the URB, the driver strips the 4-byte FCS using <code>size - 4</code> for the allocation, <code>skb_put()</code> and <code>memcpy()</code>.</p>
+<p>The length was only checked against an upper bound. A device can report a length that leaves <code>size</code> between 0 and 3, and <code>size</code> is a <code>u32</code>:</p>
+<ul><li><code>size - 4</code> wraps to a value between <code>0xfffffffc</code> and <code>0xffffffff</code>.</li><li><code>__netdev_alloc_skb()</code> adds <code>NET_SKB_PAD</code> to that unsigned length, which wraps back to a small number, so the allocation succeeds.</li><li><code>skb_put()</code> adds the length to the 32-bit <code>tail</code> and <code>len</code> fields, which also wrap, so the <code>skb_over_panic()</code> check does not fire.</li><li>The following <code>memcpy()</code> then copies almost 4 GiB from the URB buffer into the small allocation.</li></ul>
+<p>A malicious or broken USB device, such as a BadUSB implant that claims to be one of these adapters, can corrupt kernel heap memory the moment it is plugged in and receives traffic. Frames between 4 and 17 bytes had a second problem: <code>eth_type_trans()</code> read an Ethernet header that was never copied.</p>
+<p>One check covers both cases:</p>
+<figure class="code"><span class="code-lang">diff</span><pre><code>+			if (unlikely(size &lt; ETH_HLEN + ETH_FCS_LEN)) {
++				netif_dbg(dev, rx_err, dev-&gt;net,
++					  &quot;size err rx_cmd_a=0x%08x\n&quot;,
++					  rx_cmd_a);
++				dev-&gt;net-&gt;stats.rx_length_errors++;
++				return 0;
++			}</code></pre></figure>
+<p><strong>How it was found:</strong> auditing USB network drivers for lengths that come from the device and are used in unsigned arithmetic before any lower-bound check.</p>
+<h2 id="cve-2026-143582-remote-bug-in-ieee-802154-link-layer-securit">CVE-2026-143582: remote BUG() in IEEE 802.15.4 link-layer security</h2>
+<p><strong>Subsystem:</strong> <code>net/mac802154/llsec.c</code>. <strong>Credit:</strong> found and fixed by Joas Antonio dos Santos, reviewed by Miquel Raynal. <strong>Affected since:</strong> commit <code>4c14a2fb5d14</code>.</p>
+<p>IEEE 802.15.4 is the low-power radio behind 6LoWPAN, Thread and Zigbee style networks. When llsec is enabled, <code>mac802154_llsec_decrypt()</code> handles every received frame that has the Security Enabled bit set, and takes the security level from the frame itself. Level 0 means &quot;no security&quot;, and the only check that looked at it was narrow:</p>
+<figure class="code"><span class="code-lang">c</span><pre><code>if (!(seclevel.sec_levels &amp; BIT(hdr.sec.level)) &amp;&amp;
+    (hdr.sec.level == 0 &amp;&amp; seclevel.device_override &amp;&amp;
+     !dev-&gt;dev.seclevel_exempt)) {</code></pre></figure>
+<p>In most configurations a level 0 frame passed and reached the authentication path. There, the authentication tag length for level 0 is 0, and the driver asked for a crypto transform with a 0-byte tag:</p>
+<figure class="code"><span class="code-lang">c</span><pre><code>req = aead_request_alloc(llsec_tfm_by_len(key, authlen), GFP_ATOMIC);</code></pre></figure>
+<p>Keys only have transforms for tag sizes 4, 8 and 16, so <code>llsec_tfm_by_len()</code> hits its <code>BUG()</code> and the kernel crashes.</p>
+<p>The frame is not authenticated at that point. A station in radio range only needs values that are sent in clear text and can be sniffed, namely a source address, key id mode and key id that match a configured entry, plus a frame counter that is not lower than the stored one. No key material is needed. One frame crashes the node. The fix rejects level 0 before any key or device state is touched:</p>
+<figure class="code"><span class="code-lang">diff</span><pre><code>+	if (hdr.sec.level == IEEE802154_SCF_SECLEVEL_NONE)
++		return -EINVAL;</code></pre></figure>
+<p><strong>How it was found:</strong> following every value that a received frame controls through the decrypt path, and checking which ones could reach a <code>BUG()</code>.</p>
+<h2 id="cve-2026-143620-use-after-free-in-the-qualcomm-bluetooth-mem">CVE-2026-143620: use-after-free in the Qualcomm Bluetooth memdump path</h2>
+<p><strong>Subsystem:</strong> <code>drivers/bluetooth/hci_qca.c</code>. <strong>Credit:</strong> found and fixed by Joas Antonio dos Santos. <strong>Affected since:</strong> commit <code>06d3fdfcdf5c</code>.</p>
+<p>Qualcomm Bluetooth controllers can send a memory dump to the host when they crash. <code>qca_controller_memdump()</code> collects it. When a dump packet with a non-zero sequence number arrives while no collection is in progress, the code discards it:</p>
+<figure class="code"><span class="code-lang">c</span><pre><code>kfree(qca_memdump);
+kfree_skb(skb);
+mutex_unlock(&amp;qca-&gt;hci_memdump_lock);
+return;</code></pre></figure>
+<p>It freed the structure but left <code>qca-&gt;qca_memdump</code> pointing at it. The next run of the work reads the stale pointer, skips the allocation and uses freed memory. Another such packet frees it a second time, and a packet with sequence number 0 writes three fields into it. The original code cleared the pointer, and the assignment was lost when the condition was rewritten. A controller, or anything that can speak HCI to the host over UART, can trigger a use-after-free or double free of a kmalloc object. The fix restores the assignment:</p>
+<figure class="code"><span class="code-lang">diff</span><pre><code> 			kfree(qca_memdump);
++			qca-&gt;qca_memdump = NULL;
+ 			kfree_skb(skb);</code></pre></figure>
+<h2 id="cve-2026-145977-hugetlbfs-tracepoint-reads-a-freed-superbloc">CVE-2026-145977: hugetlbfs tracepoint reads a freed superblock</h2>
+<p><strong>Subsystem:</strong> <code>fs/hugetlbfs/inode.c</code>. <strong>Credit:</strong> found by syzbot; analysed, reproduced and fixed by Joas Antonio dos Santos, reviewed by Muchun Song and David Hildenbrand. <strong>Affected since:</strong> commit <code>014ad7c42a69</code>.</p>
+<p><code>hugetlbfs_free_inode()</code> emitted a tracepoint that records <code>inode-&gt;i_sb-&gt;s_dev</code>. But <code>-&gt;free_inode()</code> runs from an RCU callback, and the VFS documentation is explicit that this callback is not ordered with superblock destruction: the superblock may already be gone. syzbot hit exactly that with the event enabled:</p>
+<figure class="code"><pre><code>BUG: KASAN: slab-use-after-free in trace_event_raw_event_hugetlbfs__inode
+Read of size 4 by task syz-executor952
+ hugetlbfs_free_inode+0x15e/0x1f0 fs/hugetlbfs/inode.c:1182
+ i_callback+0x46/0x80 fs/inode.c:317</code></pre></figure>
+<p>The fix moves the tracepoint to <code>-&gt;destroy_inode()</code>, which runs synchronously while the superblock is still alive, and renames the event to match:</p>
+<figure class="code"><span class="code-lang">diff</span><pre><code> static void hugetlbfs_free_inode(struct inode *inode)
+ {
+-	trace_hugetlbfs_free_inode(inode);
+ 	kmem_cache_free(hugetlbfs_inode_cachep, HUGETLBFS_I(inode));
+ }
+
+ static void hugetlbfs_destroy_inode(struct inode *inode)
+ {
++	trace_hugetlbfs_destroy_inode(inode);
+ 	hugetlbfs_inc_free_inodes(HUGETLBFS_SB(inode-&gt;i_sb));
+ }</code></pre></figure>
+<p>It was confirmed with the syzbot reproducer on an arm64 KASAN kernel before and after the change.</p>
+<h2 id="patterns-worth-remembering">Patterns worth remembering</h2>
+<p>Looking at the 13 bugs together, a few patterns repeat, and they are useful for anyone auditing kernel code or any C code that parses untrusted input.</p>
+<ul><li><strong>Two conventions for &quot;end of data&quot; is one too many.</strong> Both SIP bugs come from helpers that disagree on how to say they ran out of bytes, or from comparisons that assume more bytes than the match guarantees.</li><li><strong>Unsigned arithmetic on attacker lengths needs a lower bound.</strong> The smsc75xx bug is a textbook <code>size - 4</code> wrap, and the IPVS bug is an accumulator with no ceiling.</li><li><strong>Fixes do not propagate to copies.</strong> The IPVS FTP parser kept a bug that had been fixed in its conntrack twin for years. Variant analysis after any fix is cheap and productive.</li><li><strong>Old parsers hide old bugs.</strong> The SIP bugs lived for more than 16 years. The same thing happens outside Linux: <a href="/blog/iis2bleed-cve-2026-145705/">iis2bleed</a> came from a stale range count in the Windows HTTP kernel driver, and <a href="/blog/nginx2shell-cve-2026-123007/">NGINX2Shell</a> from an 11-year-old HTTP/2 parsing bug.</li><li><strong>New features change old assumptions.</strong> CALIPSO&#x27;s length arithmetic was correct until BIG TCP made <code>payload_len == 0</code> a valid value.</li><li><strong>RCU readers need RCU frees.</strong> Both use-after-frees in RCU paths, mlx5 and hugetlbfs, came from code that freed or dereferenced too early relative to a grace period.</li><li><strong>&quot;Unauthenticated&quot; means before the crypto.</strong> The 802.15.4 crash happens on a frame that has not been verified yet, using fields that are sent in clear text.</li></ul>
+<h2 id="detection">Detection</h2>
+<p>The kernel CNA does not publish indicators, and most of these bugs leave little trace on a production kernel built without KASAN. What you can watch for:</p>
+<ul><li><strong>Kernel oops and BUG messages.</strong> Ship <code>dmesg</code> and the kernel journal to your SIEM and alert on <code>kernel BUG at net/mac802154/llsec.c</code>, <code>skb_over_panic</code>, <code>general protection fault</code> or <code>Oops</code> with a call trace in <code>smsc75xx_rx_fixup</code>, <code>qca_controller_memdump</code>, <code>ct_sip_*</code> or <code>ip_vs_ftp_*</code>. On test and fuzzing systems with KASAN, alert on any <code>BUG: KASAN</code> line.</li><li><strong>Memory growth on GTP and MCTP endpoints.</strong> CVE-2026-143141 and CVE-2026-139134 leak skbs. A steady climb in <code>skbuff_head_cache</code> and <code>kmalloc-*</code> in <code>/proc/slabinfo</code>, or in <code>Slab</code> and <code>SUnreclaim</code> in <code>/proc/meminfo</code>, on a host that receives GTP echo responses is the signal.</li><li><strong>New USB network adapters.</strong> CVE-2026-143519 needs a device that claims to be an SMSC LAN7500 family adapter. Log USB attach events with auditd or udev and alert on new <code>usb</code> devices binding to <code>smsc75xx</code> on servers and kiosks where none are expected:</li></ul>
+<figure class="code"><pre><code># /etc/udev/rules.d/99-usbnet-log.rules
+ACTION==&quot;add&quot;, SUBSYSTEM==&quot;net&quot;, DRIVERS==&quot;smsc75xx&quot;, RUN+=&quot;/usr/bin/logger -t usbnet-alert &#x27;smsc75xx adapter attached: %k&#x27;&quot;</code></pre></figure>
+<ul><li><strong>Malformed SIP and FTP on the wire.</strong> On sensors in front of SIP-aware NAT and IPVS FTP services, flag SIP headers with only whitespace and no colon at the end of a datagram, <code>transport=</code> values shorter than three bytes, and <code>227</code>/<code>229</code> replies with octets above 255 or ports above 65535. None of these appear in legitimate traffic.</li><li><strong>Exposure inventory.</strong> Check which hosts can reach the vulnerable code at all:</li></ul>
+<figure class="code"><pre><code>lsmod | grep -E &#x27;nf_conntrack_sip|ip_vs_ftp|mac802154|gtp|mctp|smsc75xx|hci_uart&#x27;
+nft list ruleset | grep -i &#x27;ct helper&#x27;
+uname -r</code></pre></figure>
+<h2 id="response-checklist">Response checklist</h2>
+<ol><li><strong>Update the kernel.</strong> Move to the latest stable release of your branch or your distribution&#x27;s fixed package. Every fix in this post is in the supported stable trees.</li><li><strong>Reboot.</strong> The step people forget. A new kernel package does nothing until the machine boots into it, and live patching services do not cover every one of these fixes. Confirm with <code>uname -r</code> afterwards.</li><li><strong>Unload what you do not use.</strong> If nothing needs the SIP helper, the IPVS FTP helper, GTP, MCTP or 802.15.4, unload the modules and block them with <code>install &lt;module&gt; /bin/false</code> in <code>/etc/modprobe.d/</code>.</li><li><strong>Restrict USB on exposed hardware.</strong> Use USBGuard or an equivalent allow list on servers, kiosks and appliances so an unknown network adapter cannot bind to a driver.</li><li><strong>Limit conntrack helpers to the traffic that needs them.</strong> Attach the SIP helper with explicit <code>ct helper</code> rules for the VoIP addresses and ports you serve instead of globally.</li><li><strong>Restrict DCB queries if you run i40e or ice.</strong> Until patched, unprivileged users can read one stack byte per DCB reply. Containers and multi-tenant hosts should not expose the host network namespace.</li></ol>
+<p>Relevant MITRE ATT&amp;CK techniques: T1190 (Exploit Public-Facing Application) for the SIP and IPVS parser bugs, T1200 (Hardware Additions) for the malicious USB adapter, T1499.004 (Endpoint Denial of Service: Application or System Exploitation) for the 802.15.4 crash and the GTP and MCTP leaks, and T1068 (Exploitation for Privilege Escalation) as the class the local use-after-free bugs belong to.</p>
+<h2 id="patch-status">Patch status</h2>
+<p>All 13 fixes are merged in mainline and have been backported to the supported stable branches. If you run Linux on a NAT gateway, a VoIP firewall, an IPVS load balancer, an Open vSwitch host, a mobile core, or embedded devices with USB Ethernet, Qualcomm Bluetooth or 802.15.4 radios, update to the latest stable release of your branch. Each CVE record lists the exact fixed versions.</p>
+<section class="sources"><h2 id="sources">Sources</h2><ol><li><a href="https://www.cve.org/CVERecord?id=CVE-2026-90141" target="_blank" rel="noopener nofollow">CVE-2026-90141 (ipvs FTP helper)</a></li><li><a href="https://www.cve.org/CVERecord?id=CVE-2026-98077" target="_blank" rel="noopener nofollow">CVE-2026-98077 (nf_conntrack_sip, sip_skip_whitespace)</a></li><li><a href="https://www.cve.org/CVERecord?id=CVE-2026-99191" target="_blank" rel="noopener nofollow">CVE-2026-99191 (CALIPSO and BIG TCP)</a></li><li><a href="https://www.cve.org/CVERecord?id=CVE-2026-139134" target="_blank" rel="noopener nofollow">CVE-2026-139134 (MCTP reassembly)</a></li><li><a href="https://www.cve.org/CVERecord?id=CVE-2026-139141" target="_blank" rel="noopener nofollow">CVE-2026-139141 (DCB netlink)</a></li><li><a href="https://www.cve.org/CVERecord?id=CVE-2026-143123" target="_blank" rel="noopener nofollow">CVE-2026-143123 (Open vSwitch IPv6 extension headers)</a></li><li><a href="https://www.cve.org/CVERecord?id=CVE-2026-143141" target="_blank" rel="noopener nofollow">CVE-2026-143141 (GTP echo response)</a></li><li><a href="https://www.cve.org/CVERecord?id=CVE-2026-143265" target="_blank" rel="noopener nofollow">CVE-2026-143265 (nf_conntrack_sip, ct_sip_parse_transport)</a></li><li><a href="https://www.cve.org/CVERecord?id=CVE-2026-143349" target="_blank" rel="noopener nofollow">CVE-2026-143349 (mlx5 MACsec)</a></li><li><a href="https://www.cve.org/CVERecord?id=CVE-2026-143519" target="_blank" rel="noopener nofollow">CVE-2026-143519 (smsc75xx USB Ethernet)</a></li><li><a href="https://www.cve.org/CVERecord?id=CVE-2026-143582" target="_blank" rel="noopener nofollow">CVE-2026-143582 (mac802154 llsec)</a></li><li><a href="https://www.cve.org/CVERecord?id=CVE-2026-143620" target="_blank" rel="noopener nofollow">CVE-2026-143620 (Bluetooth hci_qca)</a></li><li><a href="https://www.cve.org/CVERecord?id=CVE-2026-145977" target="_blank" rel="noopener nofollow">CVE-2026-145977 (hugetlbfs tracepoint)</a></li><li><a href="https://docs.kernel.org/process/cve.html" target="_blank" rel="noopener nofollow">Linux kernel CVE process</a></li><li><a href="https://git.kernel.org/pub/scm/linux/security/vulns.git/" target="_blank" rel="noopener nofollow">Linux kernel vulns.git, the CNA&#x27;s published records</a></li></ol></section>
+<aside class="byline"><p><strong>Red Team Leaders Research</strong></p><p>We run AI-powered penetration tests and teach offensive security to more than 120,000 students. This analysis is built from the vendor advisories and primary research listed above. It is written for defenders and authorized testers.</p></aside>
+      </div>
+
+      <div class="wrap">
+<section class="post-cta"><h2>Train on this</h2><p>Red Team Leaders Academy turns the techniques in this analysis into hands-on labs. More than 120,000 students train with us.</p><ul class="course-cards"><li><a href="https://courses.redteamleaders.com/courses/c33e6981-29ca-4671-a714-6a0162dfbd7f"><span class="course-kind">Course</span><h3>Linux Kernel Programming and Rootkits</h3><p>Understanding the architecture and extensibility of the Linux kernel.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/999de2ee-21a6-429b-9740-2c4f42a15953"><span class="course-kind">Course</span><h3>Advanced Exploit Development</h3><p>A comprehensive exploit development course covering x86, x64, and ARM architectures.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/3564d662-742b-4d90-ade9-c78f3b8d9b2a"><span class="course-kind">Course</span><h3>Linux Engineering: From First Command to Kernel Developer</h3><p>From beginner to kernel developer and system architect.</p><span class="card-cta">Open on the course platform</span></a></li></ul><a href="https://courses.redteamleaders.com/" class="btn btn-black btn-xl">Access all courses</a></section>
+<section class="related"><h2>More research</h2><ul class="cat-list"><li class="cat-item"><a href="/blog/adcs-esc1-strong-certificate-binding/"><h3>&quot;ADCS ESC1 in 2026: What Strong Certificate Binding Actually Checks&quot;</h3><p>One flag on one certificate template lets any enrolled user name themselves Domain Admin in a certificate request. Microsoft spent three years rolling out a SID extension to stop exactly that, and the 2021-era Certipy command does now fail. The attack did not die, and the difference is worth understanding precisely.</p></a></li><li class="cat-item"><a href="/blog/onlyoffice-cve-2026-142119-viewstate-rce/"><h3>&quot;ONLYOFFICE CVE-2026-142119: One Web.config Attribute, Pre-Auth RCE on Mono&quot;</h3><p>The vendor shipped enableViewStateMac=&quot;false&quot; and no machineKey in the Community Server web root. On Microsoft .NET that attribute is ignored. On Mono it is obeyed, which turns the unauthenticated login page into BinaryFormatter.Deserialize. CISA&#x27;s remediation deadline is today.</p></a></li><li class="cat-item"><a href="/blog/oracle24shell-cve-2026-127507-xdb/"><h3>&quot;Oracle24Shell (CVE-2026-127507): A Quote, a Colon and 24 Years of Pre-Auth RCE&quot;</h3><p>An Authorization header of seven characters makes Oracle&#x27;s XML DB parser compute a username length of minus one, store it in sixteen bits, and write a NUL byte 64 KiB past the buffer. Where that byte lands is a pointer, and the error handler follows it into system(). The calculation has been in the code since 2002.</p></a></li></ul></section>
+      </div>
+    </article>
+
+  </main>
+
+  <a href="https://courses.redteamleaders.com/" class="sticky-cta">Access courses</a>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a href="/" class="brand brand-footer" aria-label="Red Team Leaders home">
+          <img src="/assets/logo-full.png" alt="Red Team Leaders, Cybersecurity Training" width="240" height="80" class="footer-logo">
+        </a>
+        <p class="footer-note">AI-powered offensive security and education.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://courses.redteamleaders.com/">Access courses</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/academy/">Academy</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs subscription</a>
+        <a href="/#services">Services</a>
+        <a href="https://github.com/CyberSecurityUP">GitHub</a>
+        <a href="/return-policy.html">Refunds and Returns Policy</a>
+      </nav>
+    </div>
+    <div class="wrap footer-legal">
+      <p>&copy; <span id="year">2026</span> Red Team Leaders. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="/script.js?v=7" defer></script>
+</body>
+</html>
