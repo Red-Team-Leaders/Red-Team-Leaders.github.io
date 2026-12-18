@@ -5,6 +5,7 @@ slug: ppl-abuse-edr-tampering-service-registry
 date: 2026-12-16
 category: Attack technique
 excerpt: Your EDR agent runs as an anti-malware PPL so that SYSTEM cannot kill it. Unit 42 showed two ways an administrator can obtain the same protection level using nothing but service configuration and an older Microsoft-signed binary. Here is the mechanism, the detection surface, and why Microsoft says it is not a vulnerability.
+seo_description: Operators get anti-malware PPL from service configuration and a signed binary, then stop your EDR. The mechanism, the detection surface, and the fix.
 dek: Protected Process Light is the control that stops a SYSTEM-level attacker from terminating or injecting into your endpoint agent. The Service Control Manager grants it on the basis of a registry value called **LaunchProtected**, and an attacker who can write that value gets to choose who is protected.
 keywords: Protected Process Light, PPL bypass, EDR tampering, LaunchProtected, BYOVSDLL, PPLhost, svchost PPL, LSASS dump, Credential Guard, defense evasion
 takeaways:

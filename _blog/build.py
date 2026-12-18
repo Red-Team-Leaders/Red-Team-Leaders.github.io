@@ -358,10 +358,18 @@ def seo_description(post, fallback=""):
     text = " ".join(text.split())
     if len(text) <= 155:
         return text
-    cut = text[:155]
+    kept = ""
+    for part in re.findall(r"[^.!?]+[.!?]+\s*", text):
+        if len(kept) + len(part.rstrip()) > 155:
+            break
+        kept += part
+    kept = kept.strip()
+    if len(kept) >= 60:
+        return kept
+    cut = text[:154]
     if " " in cut:
         cut = cut[:cut.rfind(" ")]
-    return cut.rstrip(" ,;:-") + "."
+    return cut.rstrip(" ,;:-") + "\u2026"
 
 
 def read_time(body):

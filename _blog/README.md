@@ -16,7 +16,9 @@ title: The headline, also used as the HTML title tag
 slug: my-post
 date: 2026-12-13
 category: Vulnerability analysis
-excerpt: One or two sentences. Used as the meta description and on the index.
+excerpt: One or two sentences. Shown on the blog index and under the title.
+seo_title: Optional. Under 42 characters so it fits with " | Red Team Leaders".
+seo_description: Optional. One complete sentence or two, 140 to 155 characters.
 dek: The standfirst under the headline. Markdown inline formatting works here.
 keywords: comma, separated, keywords
 takeaways:
@@ -32,6 +34,12 @@ faq:
 ```
 
 Only `title`, `date`, `category`, `excerpt` and `dek` are required. The rest are optional.
+
+Google truncates titles past about 60 characters and descriptions past about
+155. The build enforces both: it derives a short title from the part before the
+first colon and trims the description on a sentence boundary. Set `seo_title`
+and `seo_description` whenever the derived version loses the keyword someone
+would actually search for, which is most of the time for a named vulnerability.
 
 `courses` takes course or exam ids from `_blog/courses.txt`. Each id becomes a
 card in the "Train on this" block at the end of the post, with the real course

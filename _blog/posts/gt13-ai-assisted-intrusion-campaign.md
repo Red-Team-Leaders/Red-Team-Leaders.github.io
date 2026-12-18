@@ -5,6 +5,7 @@ slug: gt13-ai-assisted-intrusion-campaign
 date: 2026-12-16
 category: AI offensive security
 excerpt: GreyNoise tracked an operator through 22 organisations and 24 Check Point management servers, and assessed it was running an agentic harness. The relay it pivoted through was a Rejetto HFS box vulnerable to CVE-2026-61500, a session forgery bug an AI model found. The forensic tells are not what you would expect.
+seo_description: GreyNoise tracked GT13 across 22 organisations running an agentic harness. The AI-found CVE-2026-61500 pivot, and the forensic tells that give it away.
 dek: Horizon3 announced on December 4 that a Mythos-assisted discovery became the first AI-found vulnerability in CISA's KEV catalog. The same bug, **CVE-2026-61500**, was the entry point to the relay server in a campaign GreyNoise suspects was itself AI-driven. The loop closed in about eight weeks, and the evidence of automation is mostly evidence of automation failing.
 keywords: GT13, GreyNoise, AI-assisted attack, agentic offensive security, CVE-2026-61500, Rejetto HFS, session forgery, Math.random PRNG, Check Point Security Management Server, CVE-2026-16232
 takeaways:

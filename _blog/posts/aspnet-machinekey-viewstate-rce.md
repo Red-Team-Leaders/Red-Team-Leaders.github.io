@@ -5,6 +5,7 @@ slug: aspnet-machinekey-viewstate-rce
 date: 2026-12-11
 category: Attack technique
 excerpt: ViewState is a serialized object graph that the server deserializes on every postback. The only thing stopping an attacker from choosing that object is a signature. Here is why machineKey disclosure is an RCE class of its own, and what to do about it.
+seo_description: A leaked ASP.NET machineKey turns ViewState into remote code execution. Why it happens, how to detect forged ViewState, and how to rotate the key.
 dek: Every ASP.NET Web Forms request carries a serialized object that the server will deserialize and trust. The signature is the entire security boundary. Leak the key and the boundary is gone, which is why **machineKey disclosure** keeps turning information leaks into full compromise.
 keywords: machineKey, ViewState deserialization, ASP.NET RCE, validationKey, decryptionKey, ysoserial.net, CVE-2020-0688, ASP.NET security
 takeaways:
