@@ -1,5 +1,6 @@
 ---
 title: GT13 and the AI Loop: A Model Found the Bug, an Agent Harness Used the Server
+seo_title: GT13: AI-Assisted Intrusion Campaign
 slug: gt13-ai-assisted-intrusion-campaign
 date: 2026-12-16
 category: AI offensive security

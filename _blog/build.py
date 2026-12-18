@@ -331,6 +331,39 @@ def read_posts():
     return posts
 
 
+SUFFIX = " | Red Team Leaders"
+
+
+def seo_title(post):
+    """Keep the browser/SERP title under 60 characters so Google shows it whole."""
+    explicit = post.get("seo_title")
+    if explicit:
+        return explicit + SUFFIX if len(explicit) + len(SUFFIX) <= 60 else explicit[:60]
+    raw = post["title"]
+    if len(raw) + len(SUFFIX) <= 60:
+        return raw + SUFFIX
+    if len(raw) <= 60:
+        return raw
+    for sep in (":", " - ", " \u2014 ", " \u2013 "):
+        head = raw.split(sep)[0].strip()
+        if 20 <= len(head) <= 60:
+            return head + SUFFIX if len(head) + len(SUFFIX) <= 60 else head
+    cut = raw[:60]
+    return cut[:cut.rfind(" ")] if " " in cut else cut
+
+
+def seo_description(post, fallback=""):
+    """Keep the meta description under 155 characters, cut on a word boundary."""
+    text = post.get("seo_description") or post.get("excerpt") or fallback
+    text = " ".join(text.split())
+    if len(text) <= 155:
+        return text
+    cut = text[:155]
+    if " " in cut:
+        cut = cut[:cut.rfind(" ")]
+    return cut.rstrip(" ,;:-") + "."
+
+
 def read_time(body):
     words = len(re.sub(r"[^\w\s]", " ", body).split())
     return max(3, round(words / 220))
@@ -462,7 +495,7 @@ def build_post(post, others):
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as handle:
         extra = MERMAID_HEAD if 'class="mermaid"' in body else ""
-        handle.write(page(post["title"] + " | Red Team Leaders", post["excerpt"], url, body, ld, extra))
+        handle.write(page(seo_title(post), seo_description(post), url, body, ld, extra))
 
 
 def byline(post):
@@ -548,8 +581,8 @@ def build_index(posts):
     os.makedirs(BLOG_DIR, exist_ok=True)
     with open(os.path.join(BLOG_DIR, "index.html"), "w", encoding="utf-8") as handle:
         handle.write(page(
-            "Threat Research and Vulnerability Analysis | Red Team Leaders Blog",
-            "Technical analysis of actively exploited vulnerabilities: NemesIIS, iis2bleed, NGINX2Shell, PHP2Shell and more. Root cause, detection, hunting and mitigation.",
+            "Threat Research & Vulnerability Analysis | Red Team Leaders",
+            "Technical analysis of actively exploited vulnerabilities: root cause, attack chain, detection content and mitigation, from the Red Team Leaders team.",
             SITE + "/blog/", body, ld))
 
 
@@ -585,6 +618,47 @@ def build_sitemap(posts):
         handle.write('<?xml version="1.0" encoding="UTF-8"?>\n'
                      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                      + "\n".join(urls) + "\n</urlset>\n")
+    bump_sitemap_index(posts[0]["date"] if posts else str(date.today()))
+
+
+def bump_sitemap_index(newest):
+    """Google re-reads a child sitemap sooner when the index says it changed."""
+    path = os.path.join(ROOT, "sitemap.xml")
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    marker = "sitemap-blog.xml</loc>"
+    at = text.find(marker)
+    if at == -1:
+        return
+    start = text.find("<lastmod>", at)
+    end = text.find("</lastmod>", start)
+    if start == -1 or end == -1:
+        return
+    text = text[:start] + "<lastmod>" + newest + text[end:]
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+
+
+def build_llms(posts):
+    """Keep the blog list in llms.txt current so AI crawlers see every post."""
+    path = os.path.join(ROOT, "llms.txt")
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    start, end = "<!-- BLOG:START -->", "<!-- BLOG:END -->"
+    a, b = text.find(start), text.find(end)
+    if a == -1 or b == -1:
+        return
+    lines = "".join(
+        "- [%s](%s/blog/%s/): %s\n" % (p["title"], SITE, p["slug"], p["excerpt"])
+        for p in posts
+    )
+    text = text[:a + len(start)] + "\n" + lines + text[b:]
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text)
 
 
 def main():
@@ -597,6 +671,7 @@ def main():
     build_index(posts)
     build_home_teaser(posts)
     build_sitemap(posts)
+    build_llms(posts)
     print("built %d posts" % len(posts))
     for post in posts:
         print("  /blog/%s/" % post["slug"])

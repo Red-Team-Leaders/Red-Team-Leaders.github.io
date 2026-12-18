@@ -1,5 +1,6 @@
 ---
 title: Protected Process Light Is a Registry Value: How Operators Get PPL and Kill Your EDR
+seo_title: PPL Abuse and EDR Tampering on Windows
 slug: ppl-abuse-edr-tampering-service-registry
 date: 2026-12-16
 category: Attack technique

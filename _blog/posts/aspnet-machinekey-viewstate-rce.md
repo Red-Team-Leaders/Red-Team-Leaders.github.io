@@ -1,5 +1,6 @@
 ---
 title: The machineKey Problem: Why a Leaked ASP.NET Key Is Remote Code Execution
+seo_title: ASP.NET machineKey Leak to ViewState RCE
 slug: aspnet-machinekey-viewstate-rce
 date: 2026-12-11
 category: Attack technique
