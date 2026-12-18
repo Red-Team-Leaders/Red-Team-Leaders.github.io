@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ADCS ESC1 and Strong Certificate Binding | Red Team Leaders</title>
+  <meta name="description" content="ESC1 requires four template conditions. How the attack works, what the KDC compares under StrongCertificateBindingEnforcement, and how to audit for it.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://redteamleaders.com/blog/adcs-esc1-strong-certificate-binding/">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Red Team Leaders">
+  <meta property="og:title" content="ADCS ESC1 and Strong Certificate Binding | Red Team Leaders">
+  <meta property="og:description" content="ESC1 requires four template conditions. How the attack works, what the KDC compares under StrongCertificateBindingEnforcement, and how to audit for it.">
+  <meta property="og:url" content="https://redteamleaders.com/blog/adcs-esc1-strong-certificate-binding/">
+  <meta property="og:image" content="https://redteamleaders.com/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ADCS ESC1 and Strong Certificate Binding | Red Team Leaders">
+  <meta name="twitter:description" content="ESC1 requires four template conditions. How the attack works, what the KDC compares under StrongCertificateBindingEnforcement, and how to audit for it.">
+  <meta name="twitter:image" content="https://redteamleaders.com/assets/og-image.png">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/assets/favicon.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=7">
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      securityLevel: 'strict',
+      theme: 'base',
+      themeVariables: {
+        darkMode: true,
+        background: '#0a0a0a',
+        primaryColor: '#141414',
+        primaryBorderColor: '#c81e26',
+        primaryTextColor: '#e4e4e4',
+        lineColor: '#6b6b6b',
+        secondaryColor: '#161616',
+        tertiaryColor: '#0e0e0e',
+        fontFamily: 'ui-sans-serif, system-ui, sans-serif',
+        fontSize: '15px'
+      }
+    });
+  </script>
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BlogPosting",
+   "@id": "https://redteamleaders.com/blog/adcs-esc1-strong-certificate-binding/#article",
+   "headline": "\"ADCS ESC1 in 2026: What Strong Certificate Binding Actually Checks\"",
+   "description": "One flag on one certificate template lets any enrolled user name themselves Domain Admin in a certificate request. Microsoft spent three years rolling out a SID extension to stop exactly that, and the 2021-era Certipy command does now fail. The attack did not die, and the difference is worth understanding precisely.",
+   "datePublished": "2026-12-18",
+   "dateModified": "2026-12-18",
+   "inLanguage": "en",
+   "url": "https://redteamleaders.com/blog/adcs-esc1-strong-certificate-binding/",
+   "image": "https://redteamleaders.com/assets/og-image.png",
+   "articleSection": "Attack technique",
+   "keywords": "ADCS ESC1, Active Directory Certificate Services attack, CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT, StrongCertificateBindingEnforcement, szOID_NTDS_CA_SECURITY_EXT, UnPAC the hash, Certipy, certificate template privilege escalation",
+   "author": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/",
+    "logo": {
+     "@type": "ImageObject",
+     "url": "https://redteamleaders.com/assets/logo.png"
+    }
+   },
+   "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://redteamleaders.com/blog/adcs-esc1-strong-certificate-binding/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Home",
+     "item": "https://redteamleaders.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Blog",
+     "item": "https://redteamleaders.com/blog/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "\"ADCS ESC1 in 2026: What Strong Certificate Binding Actually Checks\"",
+     "item": "https://redteamleaders.com/blog/adcs-esc1-strong-certificate-binding/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Does strong certificate binding fix ESC1?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Not on its own. Strong binding stops the variants that rely on the SID extension being absent, which is why the templates carrying CT_FLAG_NO_SECURITY_EXTENSION matter so much. On a template that lets the enrollee supply the subject, the current tooling asks the operator for the victim's SID and proceeds, so treat enforcement mode as a control that closes adjacent paths rather than as a fix for the misconfiguration itself. The template is the fix."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Why does my old ESC1 command fail now?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Because domain controllers moved to strong mapping by default in February 2025. A certificate presenting a victim's UPN in the subject alternative name, with a SID extension that does not correspond to it, is refused at PKINIT. Certipy v5 addresses this by taking the target SID as an argument, so the command changed rather than the attack path."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Which EKUs make a template dangerous?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Client Authentication (1.3.6.1.5.5.7.3.2), Smart Card Logon (1.3.6.1.4.1.311.20.2.2), PKINIT Client Authentication (1.3.6.1.5.2.3.4), the Any Purpose OID (2.5.29.37.0), and a template with no EKU defined at all, which is treated as Any Purpose. Any one of these plus an enrollee-supplied subject is sufficient."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What does the attacker get at the end?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "A Kerberos ticket-granting ticket for whichever account they named, and then that account's NTLM hash recovered from the PAC through UnPAC-the-hash. The hash is the durable part: it survives the certificate being revoked and keeps working until the password changes, which for a service or machine account can be a very long time."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Red Team Leaders home">
+        <img src="/assets/logo-mark.png" alt="" width="40" height="40" class="brand-mark">
+        <span class="brand-name">Red Team Leaders</span>
+      </a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <a href="/#courses">Courses</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/#services">Services</a>
+        <a href="/#contact">Contact</a>
+        <a href="https://courses.redteamleaders.com/" class="nav-cta">Access courses</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <div class="wrap post-head">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a> <span>/</span> <a href="/blog/">Blog</a> <span>/</span> <span>Attack technique</span>
+        </nav>
+        <p class="post-meta"><span class="post-cat">Attack technique</span><time datetime="2026-12-18">December 18, 2026</time><span>12 min read</span></p>
+        <h1 class="post-title">&quot;ADCS ESC1 in 2026: What Strong Certificate Binding Actually Checks&quot;</h1>
+        <p class="post-dek">ESC1 is still the most common finding in any Active Directory Certificate Services review, and the enforcement change of February 2025 changed how it is executed rather than whether it works. This is the mechanism: the four template conditions, the PKINIT exchange, and <strong>what the KDC compares against what</strong> when strong mapping is on.</p>
+      </div>
+
+      <div class="wrap post-body">
+<aside class="takeaways" aria-labelledby="takeaways-title"><h2 id="takeaways-title">Key takeaways</h2><ul><li>ESC1 needs four conditions together: enrollee-supplied subject, an authentication EKU, no manager approval or enrollment agent countersignature, and enrollment rights granted to a broad principal. Remove any one and the path closes.</li><li>The privilege escalation happens at issuance, not at authentication. The CA validates that you may enrol, then copies the identity you supplied into the certificate without checking whether you are entitled to that identity.</li><li>KB5014754 added the szOID_NTDS_CA_SECURITY_EXT extension (1.3.6.1.4.1.311.25.2) carrying a SID, and StrongCertificateBindingEnforcement on the KDC decides whether its absence is tolerated. Mode 2 became the default in February 2025, which is why pre-2025 ESC1 commands now fail with an object SID mismatch.</li><li>Certipy&#x27;s current ESC1 flow requires the operator to pass the victim&#x27;s SID explicitly with -sid, which is the practical signal that the extension is not, by itself, an authorisation control on a template that lets the enrollee supply the subject.</li><li>The template-level CT_FLAG_NO_SECURITY_EXTENSION flag (0x80000 in msPKI-Enrollment-Flag) strips the extension from every certificate a template issues, which reopens weak mapping. Audit for it alongside the ESC1 conditions, because enforcement mode and template flags have to be fixed together.</li></ul></aside>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#the-four-conditions">The four conditions</a></li><li><a href="#why-the-ca-says-yes">Why the CA says yes</a></li><li><a href="#the-chain">The chain</a></li><li><a href="#what-kb5014754-added">What KB5014754 added</a></li><li><a href="#what-the-kdc-compares-and-what-it-does-not">What the KDC compares, and what it does not</a></li><li><a href="#the-adjacent-flags-that-reopen-it">The adjacent flags that reopen it</a></li><li><a href="#auditing-for-it">Auditing for it</a></li><li><a href="#remediation-in-order">Remediation, in order</a></li><li><a href="#mitre-attck">MITRE ATT&amp;CK</a></li><li><a href="#the-reason-it-persists">The reason it persists</a></li></ol></nav>
+<p>Every Active Directory Certificate Services review turns up ESC1. It has been five years since SpecterOps named it, the detection is a single LDAP query, and it is still there, because certificate templates get cloned for a project in 2016 and inherited by three domain migrations.</p>
+<p>What changed is the execution. Run a 2021-era ESC1 command against a current domain and the certificate issues fine, then PKINIT refuses it. Plenty of people read that as the attack being patched. It is not, and the gap between those two readings is worth closing properly, because it determines whether you treat your enforcement mode or your templates as the fix.</p>
+<h2 id="the-four-conditions">The four conditions</h2>
+<p>ESC1 is a conjunction. All four have to hold on the same template.</p>
+<p><strong>One: the enrollee supplies the subject.</strong> <code>msPKI-Certificate-Name-Flag</code> has <code>CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT</code> (<code>0x00000001</code>) set. In the Certificate Templates console this is the &quot;Supply in the request&quot; radio button on the Subject Name tab. The flag means the certificate signing request carries the Subject and subject alternative name values, and the CA uses them as given rather than building them from the requester&#x27;s AD object.</p>
+<p><strong>Two: the certificate can authenticate.</strong> <code>pKIExtendedKeyUsage</code> contains at least one of:</p>
+<div class="table-wrap"><table><thead><tr><th>EKU</th><th>OID</th></tr></thead><tbody><tr><td>Client Authentication</td><td><code>1.3.6.1.5.5.7.3.2</code></td></tr><tr><td>Smart Card Logon</td><td><code>1.3.6.1.4.1.311.20.2.2</code></td></tr><tr><td>PKINIT Client Authentication</td><td><code>1.3.6.1.5.2.3.4</code></td></tr><tr><td>Any Purpose</td><td><code>2.5.29.37.0</code></td></tr></tbody></table></div>
+<p>A template with no EKU defined at all is equivalent to Any Purpose, which is the case people miss when they audit by checking for specific OIDs rather than for their absence.</p>
+<p><strong>Three: nothing stands between request and issuance.</strong> <code>msPKI-RA-Signature</code> equals <code>0</code>, so no enrollment agent countersignature is required, and <code>msPKI-Enrollment-Flag</code> does not have <code>CT_FLAG_PEND_ALL_REQUESTS</code> (<code>0x00000002</code>) set, so no CA manager approves it. Either control, present, turns the attack into a request that sits in a queue waiting for a human to notice.</p>
+<p><strong>Four: someone unprivileged can enrol.</strong> The template&#x27;s DACL grants <code>Enroll</code> (<code>0e10c968-78fb-11d2-90d4-00c04f79dc55</code>) or <code>AutoEnroll</code> (<code>a05b8cc2-17bc-4802-a710-e7c15ab866a2</code>) to a broad principal. <code>Domain Users</code>, <code>Authenticated Users</code> and <code>Domain Computers</code> are the usual ones, and <code>Domain Computers</code> is the one people forget, because it turns any machine account, including one an unprivileged user created themselves, into a valid enrollee.</p>
+<h2 id="why-the-ca-says-yes">Why the CA says yes</h2>
+<p>The mechanism is worth stating plainly, because it explains why this is not a bug in any product.</p>
+<p>The CA performs two checks that look related and are not. It checks whether the requester is permitted to enrol against the template, by evaluating the DACL against the requester&#x27;s token. Then it builds the certificate. On a template where the enrollee supplies the subject, the identity in the certificate comes from the request, and the CA does not compare that identity to the requester&#x27;s own.</p>
+<p>So the authorisation decision is &quot;may this principal obtain a certificate from this template&quot;, and the identity decision is &quot;whatever the request said&quot;. Those are different questions, and ESC1 is the observation that the CA only answers the first one.</p>
+<p>This is the same structural failure as a signing key that is not checked, which we went through in <a href="/blog/aspnet-machinekey-viewstate-rce/">the machineKey analysis</a>: a system validates that the message is well-formed and never validates that the sender was entitled to its contents.</p>
+<h2 id="the-chain">The chain</h2>
+<p>Starting privilege: any domain account that falls inside the template&#x27;s enrollment rights. That is usually any user.</p>
+<ol><li><strong>Find it.</strong> <code>certipy find -vulnerable</code> or an LDAP query against the template container under <code>CN=Certificate Templates,CN=Public Key Services,CN=Services</code> in the configuration naming context.</li><li><strong>Request a certificate naming someone else.</strong> The subject alternative name carries the victim&#x27;s UPN, or <code>dNSHostName</code> for a machine account.</li></ol>
+<figure class="code"><pre><code>certipy req -u &#x27;attacker@corp.local&#x27; -p &#x27;Passw0rd!&#x27; \
+  -dc-ip &#x27;10.0.0.100&#x27; -target &#x27;CA.CORP.LOCAL&#x27; \
+  -ca &#x27;CORP-CA&#x27; -template &#x27;VulnTemplate&#x27; \
+  -upn &#x27;administrator@corp.local&#x27; \
+  -sid &#x27;S-1-5-21-...-500&#x27;</code></pre></figure>
+<ol><li><strong>Authenticate with it.</strong> PKINIT is the Kerberos extension that accepts a certificate in place of a password in the pre-authentication data of an AS-REQ. The KDC validates the certificate chain, maps it to an account, and returns a TGT.</li></ol>
+<figure class="code"><pre><code>certipy auth -pfx &#x27;administrator.pfx&#x27; -dc-ip &#x27;10.0.0.100&#x27;</code></pre></figure>
+<ol><li><strong>Take the hash.</strong> When a client authenticates through PKINIT, the KDC returns the account&#x27;s NTLM hash inside the PAC so that the client can later perform NTLM authentication without a password. Extracting it from the ticket is UnPAC-the-hash, and Certipy does it in the same command, printing the NT hash after it saves the ccache.</li></ol>
+<p>That fourth step is the one that matters operationally. The certificate is a credential with an expiry date that revocation can address. The NTLM hash is a credential that lasts until the password changes, which for a Domain Admin account with a long rotation interval, or a machine account someone disabled rotation on, is effectively forever. Revoking the certificate does not touch it.</p>
+<figure class="diagram"><div class="mermaid">flowchart LR
+  A[Low priv user] --&gt; B[CSR with victim UPN]
+  B --&gt; C{DACL: may enrol?}
+  C --&gt;|yes| D[CA issues cert]
+  D --&gt; E[PKINIT AS-REQ]
+  E --&gt; F{KDC maps cert}
+  F --&gt; G[TGT as victim]
+  G --&gt; H[PAC holds NT hash]
+  H --&gt; I[Durable credential]</div></figure>
+<h2 id="what-kb5014754-added">What KB5014754 added</h2>
+<p>The May 2022 update introduced a certificate extension carrying a SID, in response to CVE-2022-26923, CVE-2022-26931 and CVE-2022-34691. The extension is <code>szOID_NTDS_CA_SECURITY_EXT</code>, OID <code>1.3.6.1.4.1.311.25.2</code>, and the idea is that a SID is not something an attacker can rename their way into, while a UPN and a <code>dNSHostName</code> are.</p>
+<p>Whether the KDC insists on it is controlled by a registry value:</p>
+<figure class="code"><pre><code>HKLM\SYSTEM\CurrentControlSet\Services\Kdc
+    StrongCertificateBindingEnforcement    REG_DWORD</code></pre></figure>
+<p>The three modes, per The Hacker Recipes and Sudo-AD:</p>
+<ul><li><strong>0, disabled.</strong> Pre-patch behaviour. The extension is not checked for implicit mapping and all explicit mappings are allowed. Non-operational since 11 April 2023; setting <code>0</code> now behaves as <code>1</code>.</li><li><strong>1, compatibility.</strong> If the extension is present, it is used. If it is absent, authentication proceeds on the subject alternative name as before. Any explicit mapping, weak or strong, is accepted.</li><li><strong>2, full enforcement.</strong> For implicit mapping the extension must be present and must contain the account&#x27;s SID. For explicit mapping only strong types are accepted. Everything else is refused.</li></ul>
+<p>Mode 2 became the default in February 2025. Note the asymmetry in mode 1 that makes it worse than it sounds: a certificate with no extension is handled exactly as mode 0 would handle it, so a single template configured to omit the extension removes compatibility mode&#x27;s protection for every account it can issue for.</p>
+<p>Sudo-AD records System log events 39, 40 and 41, added by the same update, with 39 (or 41 on Server 2008 R2) logged when authentication is refused. Those are your enforcement telemetry, and they are the events to read before you flip a domain to mode 2, because they tell you which certificates would break.</p>
+<h2 id="what-the-kdc-compares-and-what-it-does-not">What the KDC compares, and what it does not</h2>
+<p>Here is the precise question, because it is the one that decides whether ESC1 survives enforcement.</p>
+<p>Under mode 2 with implicit mapping, the KDC requires the extension and, per Sudo-AD, compares the SID it carries against the UPN or <code>dNSHostName</code> in the subject alternative name, refusing authentication when they disagree.</p>
+<p>Read that carefully. The comparison is between two fields of the same certificate. It is a consistency check on the certificate&#x27;s contents, not a check that the principal who requested the certificate was entitled to the identity inside it.</p>
+<figure class="diagram"><div class="mermaid">flowchart TD
+  A[Certificate] --&gt; B[SAN: UPN]
+  A --&gt; C[SID extension]
+  B --&gt; D{KDC: do these agree?}
+  C --&gt; D
+  D --&gt;|yes| E[Map and issue TGT]
+  D --&gt;|no| F[Refuse, event 39]
+  G[Who requested it?] -.not compared.-&gt; D</div></figure>
+<p>So the question collapses to whether the CA will write an enrollee-supplied SID into that extension on a template where the enrollee supplies the subject, or whether it always substitutes the authenticated requester&#x27;s own SID.</p>
+<p>The sources we consulted for this piece do not state that directly, and we are not going to assert it from inference. What they do show is the operational answer. Certipy&#x27;s current ESC1 flow takes <code>-sid</code> as an argument and expects the operator to pass the <strong>target&#x27;s</strong> SID, not their own, and the documented failure mode for omitting it is an object SID mismatch error with a note that Kerberos may be enforcing strong certificate mapping. A tool does not add a required argument for a value the server overwrites.</p>
+<p>Set against that, the ESC1 check published by Guerrilla states flatly that PKINIT on a domain controller will accept the forged SAN as the requester&#x27;s identity, without qualifying it by enforcement mode. That page does not say which mode it assumes, and the two accounts cannot both be complete.</p>
+<p>The honest position for a practitioner is this. Do not treat <code>StrongCertificateBindingEnforcement = 2</code> as remediation for an ESC1 template, and do not treat a stale failing command as evidence the template is safe. Settle it in your own lab, which takes an afternoon:</p>
+<p>Build a template meeting all four conditions, confirm the DCs report mode 2, request a certificate for a test account with the target SID supplied, and dump the issued certificate&#x27;s extensions to see what the CA actually wrote:</p>
+<figure class="code"><pre><code>certutil -dump -v target.cer | findstr /C:&quot;1.3.6.1.4.1.311.25.2&quot;</code></pre></figure>
+<p>If the extension holds the SID you asked for, enforcement did not help you. If it holds the requester&#x27;s SID, enforcement closed that path in your configuration and the PKINIT step will fail. Either way you now know, for your CA version and policy module, rather than for someone&#x27;s blog.</p>
+<h2 id="the-adjacent-flags-that-reopen-it">The adjacent flags that reopen it</h2>
+<p>Two configuration items strip the extension entirely, and auditing for ESC1 without auditing for these is auditing for half the problem.</p>
+<p><strong><code>CT_FLAG_NO_SECURITY_EXTENSION</code></strong> (<code>0x80000</code> in <code>msPKI-Enrollment-Flag</code>, per turingpoint, single-source for the hex value). Set on a template, the CA omits the SID from every certificate that template issues. That is ESC9: an attacker with enrollment rights on such a template who can also write to a victim&#x27;s <code>userPrincipalName</code> sets the UPN to a privileged account&#x27;s, enrols, and authenticates, which works as long as the DCs are not in mode 2. The flag exists to support compatibility mode, which means it was added for a reason and someone in your estate used it.</p>
+<p><strong><code>DisableExtensionList</code></strong> in the CA&#x27;s policy module. With <code>1.3.6.1.4.1.311.25.2</code> in that list, no certificate leaves the CA with the extension at all, from any template. That is ESC16, and it is the CA-wide version of the same problem.</p>
+<h2 id="auditing-for-it">Auditing for it</h2>
+<p>The template conditions are the detection. Everything else is secondary.</p>
+<p>Run <code>certipy find -vulnerable -u user@domain -p pass</code> or, if you prefer not to run tooling against production, query the template objects directly and filter on the four attributes above. PSPKIAudit and Locksmith cover the same ground from the defensive side and will also surface which templates carry <code>CT_FLAG_NO_SECURITY_EXTENSION</code>, which templates are still on schema version 1, and which <code>msDS-OIDToGroupLink</code> relationships exist.</p>
+<p>For runtime detection, enable certificate request auditing on the CA, which is off by default:</p>
+<figure class="code"><pre><code>certutil -setreg CA\AuditFilter 127
+net stop certsvc &amp;&amp; net start certsvc</code></pre></figure>
+<p>That produces Security log entries on the CA for requests received and certificates issued, carrying the requester and the template. The signal to hunt is a certificate issued from a subject-supplied template where the subject alternative name in the issued certificate does not correspond to the requesting account. That correlation is the single highest-value ADCS detection there is, and it catches every ESC variant that goes through issuance rather than through key theft. The two Windows event IDs for request received and certificate issued are standard CA auditing events rather than something the research above documents, so confirm the numbers against your own CA before you build the rule on them.</p>
+<p>On the KDC side, audit Kerberos authentication and look for TGT requests that carry certificate information for accounts that do not normally use smart card or certificate logon. A Domain Admin authenticating by certificate for the first time in the account&#x27;s history is a finding on its own, independent of how the certificate was obtained.</p>
+<h2 id="remediation-in-order">Remediation, in order</h2>
+<ol><li><strong>Fix the templates.</strong> Remove <code>CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT</code> wherever the template has an authentication EKU. If the subject genuinely has to come from the request, require manager approval or an enrollment agent signature instead. This is the fix; everything below is defence in depth.</li><li><strong>Cut the enrollment DACLs back.</strong> <code>Domain Users</code>, <code>Authenticated Users</code> and <code>Domain Computers</code> should not hold Enroll on anything that can authenticate. Scope enrollment to the groups that need it.</li><li><strong>Enumerate and remove <code>CT_FLAG_NO_SECURITY_EXTENSION</code></strong>, and check the policy module&#x27;s <code>DisableExtensionList</code>. Enforcement mode and these flags are one control, not two.</li><li><strong>Confirm the DCs are in mode 2</strong>, and read events 39, 40 and 41 first so you know what will break. Certificates issued before May 2022 have no extension and will stop working.</li><li><strong>Rotate what the attacker would have taken.</strong> If you find a vulnerable template that has been in place for years, revoking certificates is insufficient, because UnPAC-the-hash means the NTLM hashes of every account someone could have impersonated are the real exposure. That includes <code>krbtgt</code> if the path reached a Domain Admin, and the honest conclusion is often a <code>krbtgt</code> double rotation.</li><li><strong>Treat the CA as a tier zero asset.</strong> It issues identity. A CA administered from a workstation, or whose private key sits on a general-purpose server, is a domain compromise with extra steps, and post-exploitation on that host ends where <a href="/blog/ppl-abuse-edr-tampering-service-registry/">the PPL and EDR tampering techniques</a> begin.</li></ol>
+<h2 id="mitre-attck">MITRE ATT&amp;CK</h2>
+<div class="table-wrap"><table><thead><tr><th>Technique</th><th>ID</th></tr></thead><tbody><tr><td>Steal or Forge Authentication Certificates</td><td>T1649</td></tr><tr><td>Valid Accounts: Domain Accounts</td><td>T1078.002</td></tr><tr><td>Use Alternate Authentication Material: Pass the Hash</td><td>T1550.002</td></tr><tr><td>Exploitation for Privilege Escalation</td><td>T1068</td></tr><tr><td>Account Discovery: Domain Account</td><td>T1087.002</td></tr><tr><td>Permission Groups Discovery: Domain Groups</td><td>T1069.002</td></tr></tbody></table></div>
+<h2 id="the-reason-it-persists">The reason it persists</h2>
+<p>ESC1 is not hard to find and not hard to fix. It persists because certificate templates are owned by nobody. The PKI team manages the CA, the server team requests templates for products, the identity team owns group membership, and the template object sits in the configuration partition where no quarterly review looks. A template cloned in 2016 for a VPN rollout, with &quot;Supply in the request&quot; selected because the documentation for some appliance said to, outlives every person involved in that decision.</p>
+<p>The enforcement work Microsoft did between 2022 and 2025 was real and it closed several paths. What it did not do, and could not do, is decide on your behalf which principals are entitled to which identities. That is a configuration question, it lives in four attributes on an object you can query in a second, and nobody is going to query it unless you do.</p>
+<section class="sources"><h2 id="sources">Sources</h2><ol><li><a href="https://github.com/ly4k/Certipy/wiki/06-%E2%80%90-Privilege-Escalation" target="_blank" rel="noopener nofollow">Certipy wiki, privilege escalation</a></li><li><a href="https://guerrilla.army/docs/checks/adcs-002" target="_blank" rel="noopener nofollow">Guerrilla, ADCS-002 ESC1 enrollee supplies subject alternative name</a></li><li><a href="https://www.thehacker.recipes/ad/movement/adcs/certificate-templates" target="_blank" rel="noopener nofollow">The Hacker Recipes, certificate templates and certificate mapping</a></li><li><a href="https://sudo-ad.fr/en/2025/06/18/ad-cs-and-certificate-mapping-updated-february-11-2025/" target="_blank" rel="noopener nofollow">Sudo-AD, AD CS and certificate mapping updated February 11 2025</a></li><li><a href="https://turingpoint.de/en/blog/ad-cs-escalation-esc9-to-esc16/" target="_blank" rel="noopener nofollow">turingpoint, AD CS escalation ESC9 to ESC16</a></li></ol></section>
+<aside class="byline"><p><strong>Red Team Leaders Research</strong></p><p>We run AI-powered penetration tests and teach offensive security to more than 120,000 students. This analysis is built from the vendor advisories and primary research listed above. It is written for defenders and authorized testers.</p></aside>
+      </div>
+
+      <div class="wrap">
+<section class="post-cta"><h2>Train on this</h2><p>Red Team Leaders Academy turns the techniques in this analysis into hands-on labs. More than 120,000 students train with us.</p><ul class="course-cards"><li><a href="https://courses.redteamleaders.com/courses/0137c6b2-3054-425e-895e-b3ccd77a943e"><span class="course-kind">Course</span><h3>Active Directory ADCS - Labs</h3><p>From zero to Domain Admin through Active Directory Certificate Services, hands-on ESC1 to ESC16 on a live Enterprise CA.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/bb112222-ef25-4aa3-9f92-226505b4258d"><span class="course-kind">Course</span><h3>Certified Active Directory PenTest (CADP)</h3><p>Explore vulnerabilities in an Active Directory infrastructure.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/9816d008-dd73-4949-a9f6-98aed057a2f3"><span class="course-kind">Course</span><h3>Offensive Identity and Access Management (IAM) Exploitation</h3><p>Credential attacks, federation exploitation, cloud IAM abuse, and post-exploitation persistence.</p><span class="card-cta">Open on the course platform</span></a></li></ul><a href="https://courses.redteamleaders.com/" class="btn btn-black btn-xl">Access all courses</a></section>
+<section class="related"><h2>More research</h2><ul class="cat-list"><li class="cat-item"><a href="/blog/onlyoffice-cve-2026-142119-viewstate-rce/"><h3>&quot;ONLYOFFICE CVE-2026-142119: One Web.config Attribute, Pre-Auth RCE on Mono&quot;</h3><p>The vendor shipped enableViewStateMac=&quot;false&quot; and no machineKey in the Community Server web root. On Microsoft .NET that attribute is ignored. On Mono it is obeyed, which turns the unauthenticated login page into BinaryFormatter.Deserialize. CISA&#x27;s remediation deadline is today.</p></a></li><li class="cat-item"><a href="/blog/oracle24shell-cve-2026-127507-xdb/"><h3>&quot;Oracle24Shell (CVE-2026-127507): A Quote, a Colon and 24 Years of Pre-Auth RCE&quot;</h3><p>An Authorization header of seven characters makes Oracle&#x27;s XML DB parser compute a username length of minus one, store it in sixteen bits, and write a NUL byte 64 KiB past the buffer. Where that byte lands is a pointer, and the error handler follows it into system(). The calculation has been in the code since 2002.</p></a></li><li class="cat-item"><a href="/blog/exchange-owa-cve-2026-145693/"><h3>Exchange OWA CVE-2026-145693: An Exploited Zero-Day With No Patch, Only a CSP Header</h3><p>Microsoft confirmed exploitation of a cross-site scripting flaw in Outlook on the web on December 6 and shipped no code fix. The only control is an IIS rewrite rule that appends script-src-attr none to the OWA Content Security Policy, and it does nothing for Internet Explorer mode. Here is what the mitigation tells you about the bug, and how to verify it actually applied.</p></a></li></ul></section>
+      </div>
+    </article>
+
+  </main>
+
+  <a href="https://courses.redteamleaders.com/" class="sticky-cta">Access courses</a>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a href="/" class="brand brand-footer" aria-label="Red Team Leaders home">
+          <img src="/assets/logo-full.png" alt="Red Team Leaders, Cybersecurity Training" width="240" height="80" class="footer-logo">
+        </a>
+        <p class="footer-note">AI-powered offensive security and education.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://courses.redteamleaders.com/">Access courses</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/academy/">Academy</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs subscription</a>
+        <a href="/#services">Services</a>
+        <a href="https://github.com/CyberSecurityUP">GitHub</a>
+        <a href="/return-policy.html">Refunds and Returns Policy</a>
+      </nav>
+    </div>
+    <div class="wrap footer-legal">
+      <p>&copy; <span id="year">2026</span> Red Team Leaders. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="/script.js?v=7" defer></script>
+</body>
+</html>
