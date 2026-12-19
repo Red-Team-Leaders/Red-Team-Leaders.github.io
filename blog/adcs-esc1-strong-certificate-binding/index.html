@@ -52,7 +52,7 @@
   {
    "@type": "BlogPosting",
    "@id": "https://redteamleaders.com/blog/adcs-esc1-strong-certificate-binding/#article",
-   "headline": "\"ADCS ESC1 in 2026: What Strong Certificate Binding Actually Checks\"",
+   "headline": "ADCS ESC1 in 2026: What Strong Certificate Binding Actually Checks",
    "description": "One flag on one certificate template lets any enrolled user name themselves Domain Admin in a certificate request. Microsoft spent three years rolling out a SID extension to stop exactly that, and the 2021-era Certipy command does now fail. The attack did not die, and the difference is worth understanding precisely.",
    "datePublished": "2026-12-18",
    "dateModified": "2026-12-18",
@@ -98,7 +98,7 @@
     {
      "@type": "ListItem",
      "position": 3,
-     "name": "\"ADCS ESC1 in 2026: What Strong Certificate Binding Actually Checks\"",
+     "name": "ADCS ESC1 in 2026: What Strong Certificate Binding Actually Checks",
      "item": "https://redteamleaders.com/blog/adcs-esc1-strong-certificate-binding/"
     }
    ]
@@ -174,7 +174,7 @@
           <a href="/">Home</a> <span>/</span> <a href="/blog/">Blog</a> <span>/</span> <span>Attack technique</span>
         </nav>
         <p class="post-meta"><span class="post-cat">Attack technique</span><time datetime="2026-12-18">December 18, 2026</time><span>12 min read</span></p>
-        <h1 class="post-title">&quot;ADCS ESC1 in 2026: What Strong Certificate Binding Actually Checks&quot;</h1>
+        <h1 class="post-title">ADCS ESC1 in 2026: What Strong Certificate Binding Actually Checks</h1>
         <p class="post-dek">ESC1 is still the most common finding in any Active Directory Certificate Services review, and the enforcement change of February 2025 changed how it is executed rather than whether it works. This is the mechanism: the four template conditions, the PKINIT exchange, and <strong>what the KDC compares against what</strong> when strong mapping is on.</p>
       </div>
 
@@ -270,7 +270,7 @@ net stop certsvc &amp;&amp; net start certsvc</code></pre></figure>
 
       <div class="wrap">
 <section class="post-cta"><h2>Train on this</h2><p>Red Team Leaders Academy turns the techniques in this analysis into hands-on labs. More than 120,000 students train with us.</p><ul class="course-cards"><li><a href="https://courses.redteamleaders.com/courses/0137c6b2-3054-425e-895e-b3ccd77a943e"><span class="course-kind">Course</span><h3>Active Directory ADCS - Labs</h3><p>From zero to Domain Admin through Active Directory Certificate Services, hands-on ESC1 to ESC16 on a live Enterprise CA.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/bb112222-ef25-4aa3-9f92-226505b4258d"><span class="course-kind">Course</span><h3>Certified Active Directory PenTest (CADP)</h3><p>Explore vulnerabilities in an Active Directory infrastructure.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/9816d008-dd73-4949-a9f6-98aed057a2f3"><span class="course-kind">Course</span><h3>Offensive Identity and Access Management (IAM) Exploitation</h3><p>Credential attacks, federation exploitation, cloud IAM abuse, and post-exploitation persistence.</p><span class="card-cta">Open on the course platform</span></a></li></ul><a href="https://courses.redteamleaders.com/" class="btn btn-black btn-xl">Access all courses</a></section>
-<section class="related"><h2>More research</h2><ul class="cat-list"><li class="cat-item"><a href="/blog/linux-kernel-cves-2026-joas-antonio-dos-santos/"><h3>13 Linux Kernel CVEs in Four Months: Root Causes, Code and How Each Bug Was Found</h3><p>A technical walkthrough of the 13 Linux kernel CVEs assigned to fixes written by Joas Antonio dos Santos, Founder of Red Team Leaders, between August and December 2026. Netfilter parsers, IPv6, Bluetooth, USB, 802.15.4, GTP, MCTP, mlx5 and hugetlbfs, with the vulnerable code, the fix and the research behind each one.</p></a></li><li class="cat-item"><a href="/blog/onlyoffice-cve-2026-142119-viewstate-rce/"><h3>&quot;ONLYOFFICE CVE-2026-142119: One Web.config Attribute, Pre-Auth RCE on Mono&quot;</h3><p>The vendor shipped enableViewStateMac=&quot;false&quot; and no machineKey in the Community Server web root. On Microsoft .NET that attribute is ignored. On Mono it is obeyed, which turns the unauthenticated login page into BinaryFormatter.Deserialize. CISA&#x27;s remediation deadline is today.</p></a></li><li class="cat-item"><a href="/blog/oracle24shell-cve-2026-127507-xdb/"><h3>&quot;Oracle24Shell (CVE-2026-127507): A Quote, a Colon and 24 Years of Pre-Auth RCE&quot;</h3><p>An Authorization header of seven characters makes Oracle&#x27;s XML DB parser compute a username length of minus one, store it in sixteen bits, and write a NUL byte 64 KiB past the buffer. Where that byte lands is a pointer, and the error handler follows it into system(). The calculation has been in the code since 2002.</p></a></li></ul></section>
+<section class="related"><h2>More research</h2><ul class="cat-list"><li class="cat-item"><a href="/blog/mcp-tool-description-attack-surface/"><h3>MCP Tool Descriptions Are Code, and Consent Arrives Too Late</h3><p>Every MCP client calls tools/list on connect and drops the server&#x27;s tool descriptions straight into the model&#x27;s context. The protocol&#x27;s consent requirement fires before a tool is invoked. The injection fires before that, during the listing step, which means the one control the spec insists on never gets a chance to run. Three months of fresh CVEs show the same gap in the transport and OAuth layers.</p></a></li><li class="cat-item"><a href="/blog/nodejs-json-parse-cve-2026-143945/"><h3>Node.js CVE-2026-143945: A Use-After-Free Behind JSON.parse</h3><p>A malformed JSON document around ten thousand arrays deep makes V8&#x27;s parser release a handle block it is still using. The SyntaxError is thrown exactly as you would expect, the request is rejected, and the process carries on with corrupted heap state. Every Node.js 26 service that parses a request body is reachable without a login.</p></a></li><li class="cat-item"><a href="/blog/rbcd-forwardable-flag-2026/"><h3>RBCD in 2026: The Forwardable Flag Decides Everything</h3><p>Most resource-based constrained delegation writeups were published before March 2021, and they tell you the attack ignores the sensitive-account flag. That stopped being true when Microsoft merged the RBCD code path into the classic constrained delegation checks. Here is what the KDC compares now, what still works, and why the minimum permission you need is narrower than GenericWrite.</p></a></li></ul></section>
       </div>
     </article>
 

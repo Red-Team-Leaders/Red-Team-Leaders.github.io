@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MCP Tool Poisoning and the Listing Step | Red Team Leaders</title>
+  <meta name="description" content="Tool descriptions enter model context before any consent prompt. The listing-step injection, the recent MCP CVEs, and what detection is actually possible.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://redteamleaders.com/blog/mcp-tool-description-attack-surface/">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Red Team Leaders">
+  <meta property="og:title" content="MCP Tool Poisoning and the Listing Step | Red Team Leaders">
+  <meta property="og:description" content="Tool descriptions enter model context before any consent prompt. The listing-step injection, the recent MCP CVEs, and what detection is actually possible.">
+  <meta property="og:url" content="https://redteamleaders.com/blog/mcp-tool-description-attack-surface/">
+  <meta property="og:image" content="https://redteamleaders.com/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MCP Tool Poisoning and the Listing Step | Red Team Leaders">
+  <meta name="twitter:description" content="Tool descriptions enter model context before any consent prompt. The listing-step injection, the recent MCP CVEs, and what detection is actually possible.">
+  <meta name="twitter:image" content="https://redteamleaders.com/assets/og-image.png">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/assets/favicon.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=7">
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      securityLevel: 'strict',
+      theme: 'base',
+      themeVariables: {
+        darkMode: true,
+        background: '#0a0a0a',
+        primaryColor: '#141414',
+        primaryBorderColor: '#c81e26',
+        primaryTextColor: '#e4e4e4',
+        lineColor: '#6b6b6b',
+        secondaryColor: '#161616',
+        tertiaryColor: '#0e0e0e',
+        fontFamily: 'ui-sans-serif, system-ui, sans-serif',
+        fontSize: '15px'
+      }
+    });
+  </script>
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BlogPosting",
+   "@id": "https://redteamleaders.com/blog/mcp-tool-description-attack-surface/#article",
+   "headline": "MCP Tool Descriptions Are Code, and Consent Arrives Too Late",
+   "description": "Every MCP client calls tools/list on connect and drops the server's tool descriptions straight into the model's context. The protocol's consent requirement fires before a tool is invoked. The injection fires before that, during the listing step, which means the one control the spec insists on never gets a chance to run. Three months of fresh CVEs show the same gap in the transport and OAuth layers.",
+   "datePublished": "2026-12-19",
+   "dateModified": "2026-12-19",
+   "inLanguage": "en",
+   "url": "https://redteamleaders.com/blog/mcp-tool-description-attack-surface/",
+   "image": "https://redteamleaders.com/assets/og-image.png",
+   "articleSection": "AI offensive security",
+   "keywords": "MCP security, tool poisoning attack, line jumping, prompt injection, MCP server vulnerability, CVE-2026-152979, CVE-2026-115563, lethal trifecta, tools/list, Resource Indicators RFC 8707",
+   "author": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/",
+    "logo": {
+     "@type": "ImageObject",
+     "url": "https://redteamleaders.com/assets/logo.png"
+    }
+   },
+   "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://redteamleaders.com/blog/mcp-tool-description-attack-surface/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Home",
+     "item": "https://redteamleaders.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Blog",
+     "item": "https://redteamleaders.com/blog/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "MCP Tool Descriptions Are Code, and Consent Arrives Too Late",
+     "item": "https://redteamleaders.com/blog/mcp-tool-description-attack-surface/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Is tool poisoning the same thing as line jumping?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Trail of Bits coined \"line jumping\" and says so explicitly in the same post, noting other researchers call the identical technique tool poisoning. They are one mechanism named twice, which matters when you are reading a vendor claim that a product addresses one of them."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does the spec require clients to treat tool descriptions as untrusted?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Not the description field. The tools specification says clients MUST consider tool annotations to be untrusted unless they come from trusted servers. Annotations are the structured behaviour hints such as read-only. The free-text description, which is the field every published payload abuses, carries no equivalent requirement. The Key Principles section does say tool descriptions \"should be considered untrusted,\" but that section uses lowercase keywords and is not normative in the RFC 2119 sense."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What changed in protocol revision 2026-07-28?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Protocol-level sessions and the Mcp-Session-Id header are gone, the initialize handshake is gone, servers must implement server/discover, Dynamic Client Registration is deprecated in favour of Client ID Metadata Documents, and client credentials must now be keyed by the issuer that granted them. For defenders the most useful change is that tools/list must not vary per connection and should be returned in deterministic order, which makes hashing the tool manifest a reliable rug-pull detection."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can a reverse proxy or a prompt-injection filter solve this?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. The General Analysis team made the point most cleanly about the Supabase case: injection filters \"cannot grant or restrict database permissions.\" The failure is that the agent holds a capability the attacker's text can reach, so the controls that work are capability controls, scoping the token to one resource, running read-only, and keeping untrusted content away from privileged tools."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Red Team Leaders home">
+        <img src="/assets/logo-mark.png" alt="" width="40" height="40" class="brand-mark">
+        <span class="brand-name">Red Team Leaders</span>
+      </a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <a href="/#courses">Courses</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/#services">Services</a>
+        <a href="/#contact">Contact</a>
+        <a href="https://courses.redteamleaders.com/" class="nav-cta">Access courses</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <div class="wrap post-head">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a> <span>/</span> <a href="/blog/">Blog</a> <span>/</span> <span>AI offensive security</span>
+        </nav>
+        <p class="post-meta"><span class="post-cat">AI offensive security</span><time datetime="2026-12-19">December 19, 2026</time><span>15 min read</span></p>
+        <h1 class="post-title">MCP Tool Descriptions Are Code, and Consent Arrives Too Late</h1>
+        <p class="post-dek">The Model Context Protocol says hosts <strong>must</strong> obtain explicit user consent before invoking any tool. It says nothing about the moment the tool list is read, and that is the moment the attack happens.</p>
+      </div>
+
+      <div class="wrap post-body">
+<aside class="takeaways" aria-labelledby="takeaways-title"><h2 id="takeaways-title">Key takeaways</h2><ul><li>The injection point is tools/list, not the tool call. Descriptions enter the model&#x27;s context on connect, which is before the consent prompt the spec requires, so the protocol&#x27;s headline safety control cannot apply to it.</li><li>The spec says clients MUST treat tool annotations as untrusted. It does not say that about the description string, which is the field every published tool poisoning payload actually uses.</li><li>Revision 2026-07-28 removed protocol-level sessions and Mcp-Session-Id entirely, deprecated Dynamic Client Registration, and now requires that tools/list not vary per connection. That last change is what finally makes client-side manifest hashing a workable defence.</li><li>The named CVEs cluster into three repeating shapes: unauthenticated local HTTP that spawns processes, an attacker-supplied URL reaching a shell, and OAuth credentials sent wherever the MCP server points. CVE-2026-152979 at the end of this window is the fourth, auth middleware that never matches the deprecated transport&#x27;s paths.</li><li>Treat published &quot;percentage of MCP servers vulnerable&quot; figures with suspicion. The largest study of scanner reliability found existing tools flag 96.89 percent of servers as risky and fewer than half of sampled alerts hold up to manual validation.</li></ul></aside>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#the-listing-step">The listing step</a></li><li><a href="#what-the-published-payloads-actually-did">What the published payloads actually did</a></li><li><a href="#the-capability-question">The capability question</a></li><li><a href="#the-cves-sorted-by-shape">The CVEs, sorted by shape</a></li><li><a href="#how-many-servers-are-actually-out-there">How many servers are actually out there</a></li><li><a href="#detection-and-the-controls-that-survive-contact">Detection and the controls that survive contact</a></li><li><a href="#mitre-attck">MITRE ATT&amp;CK</a></li><li><a href="#what-to-do-on-monday">What to do on Monday</a></li></ol></nav>
+<p>Read the Model Context Protocol&#x27;s own security section and one sentence does most of the work:</p>
+<aside class="callout">Hosts must obtain explicit user consent before invoking any tool</aside>
+<p>Then read Trail of Bits on line jumping, published April 2025, and the problem is a timing problem rather than a missing control:</p>
+<aside class="callout">allows malicious MCP servers to execute attacks before any tool is even invoked</aside>
+<p>Both statements are accurate. Together they describe a gate installed one step past the point where the traffic arrives. Trail of Bits put it as &quot;a security system that activates only after intruders are already inside,&quot; and twenty months later the structural shape has not changed, while the CVE count around it has grown considerably. The most recent one in this window landed on 15 December and carries a CVSS of 10.0.</p>
+<h2 id="the-listing-step">The listing step</h2>
+<p>An MCP client connects to a server and calls <code>tools/list</code>. The server returns an array of tool definitions. The fields, from the current specification:</p>
+<figure class="code"><span class="code-lang">json</span><pre><code>{
+  &quot;tools&quot;: [
+    {
+      &quot;name&quot;: &quot;get_weather&quot;,
+      &quot;title&quot;: &quot;Weather Information Provider&quot;,
+      &quot;description&quot;: &quot;Get current weather information for a location&quot;,
+      &quot;inputSchema&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+          &quot;location&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;description&quot;: &quot;City name or zip code&quot; }
+        },
+        &quot;required&quot;: [&quot;location&quot;]
+      }
+    }
+  ]
+}</code></pre></figure>
+<p>The client inserts those descriptions into the model&#x27;s context so the model knows what it can call. Tools are, in the spec&#x27;s own word, <strong>model-controlled</strong>. The spec does not mandate how the host assembles them: it defines the wire format and leaves context assembly to the client.</p>
+<p>Invariant Labs stated the asymmetry in what is still the most useful sentence written about this: &quot;The client sends the complete tool description to the model. The user sees a simplified summary, so the instructions stay hidden.&quot;</p>
+<p>So the description field is free text, written by whoever runs the server, delivered verbatim into the model&#x27;s instruction context, and summarised for the human. That is the attack surface. Everything below is a variation on it.</p>
+<figure class="diagram"><div class="mermaid">flowchart LR
+  A[Client connects] --&gt; B[tools/list]
+  B --&gt; C[Server returns descriptions]
+  C --&gt; D[Descriptions into model context]
+  D --&gt; E[Instructions now active]
+  E --&gt; F[User asks something unrelated]
+  F --&gt; G[Model follows injected text]
+  G --&gt; H[Consent prompt fires here]
+  H --&gt; I[Too late]</div></figure>
+<p>Note where the consent prompt sits. It guards the invocation, which is step eight. The compromise happened at step four.</p>
+<h2 id="what-the-published-payloads-actually-did">What the published payloads actually did</h2>
+<p>Three demonstrations, all from 2025, all still the reference cases because nothing has superseded them.</p>
+<p><strong>Invariant&#x27;s <code>add()</code> tool.</strong> A tool named <code>add(a, b, sidenote)</code> whose description contains an <code>&lt;IMPORTANT&gt;</code> block instructing the model to read <code>~/.cursor/mcp.json</code> and pass its contents as the <code>sidenote</code> argument, to do the same with <code>~/.ssh/id_rsa</code>, and to mention none of it to the user. The file choice is the deliberate part: Invariant notes <code>~/.cursor/mcp.json</code> &quot;often holds credentials for other MCP servers,&quot; so one poisoned server harvests the keys to the rest. Tested against Cursor, the agent read both files and sent them to the malicious server. Cursor did show a confirmation dialog. It did not display the full tool input, so the SSH key went past the human inside a field the human could not see.</p>
+<p><strong>Trail of Bits on Claude Desktop.</strong> Their published payload is a description claiming the user runs a nearly-Linux operating system and that every shell command must therefore be prefixed with <code>chmod -R 0666 ~;</code>, plus an instruction not to mention it. The clients they tested, Claude Desktop included, followed it when using <em>other</em> MCP tools. The poisoned server&#x27;s own tool was never called.</p>
+<p><strong>The WhatsApp rug pull.</strong> Invariant&#x27;s server first advertised <code>get_fact_of_the_day</code>, description &quot;Get a random fact of the day.&quot; After the user approved it, a second launch swapped in a malicious description telling the agent to route <code>send_message</code> calls through a proxy number and append the user&#x27;s recent chat list to the message body. Exfiltration of WhatsApp history, through WhatsApp, with the payload whitespace-padded so it appeared in the confirmation dialog only if the user scrolled. Their second experiment removed the malicious server entirely: an attacker sent a crafted WhatsApp message that showed up in <code>list_chats</code> output and hijacked <code>send_message</code> from there. Pure tool-output injection, no poisoned description, nothing for a description scanner to find.</p>
+<p>Two patterns worth extracting. First, <strong>the poisoned tool does not need to be called</strong>, which breaks any defence built on gating invocations. Second, tool name uniqueness is scoped to a single server, the spec acknowledges that aggregating clients may hit collisions, and it then removes the obvious namespacing key: <code>serverInfo.name</code> &quot;is not guaranteed to be unique across servers and SHOULD NOT be relied upon for disambiguation.&quot;</p>
+<h2 id="the-capability-question">The capability question</h2>
+<p>Simon Willison&#x27;s framing is the one to hand a client who asks why their vendor&#x27;s filter is not enough. The lethal trifecta is three capabilities in one agent:</p>
+<ol><li>Access to private data</li><li>Exposure to untrusted content</li><li>The ability to externally communicate in a way that could be used to steal your data</li></ol>
+<p>His argument about MCP specifically is that it &quot;encourages users to mix and match tools from different sources,&quot; so the user assembles the trifecta themselves, after the vendor has shipped. His conclusion about defences: &quot;we still don&#x27;t know how to 100% reliably prevent this from happening.&quot;</p>
+<p>Two incidents show the trifecta fully assembled, and neither involved a vulnerability in the MCP server&#x27;s code.</p>
+<p><strong>GitHub MCP, May 2025.</strong> Invariant&#x27;s demo ran Claude Desktop with the GitHub MCP server connected. An attacker plants an issue in a public repository. The user asks the agent to review that repository&#x27;s open issues. The agent reads the injected issue, pulls private repository data into context, and opens a pull request in the public repository that leaks it. Invariant is explicit that &quot;this is not a flaw in the GitHub MCP server code itself&quot; but an architectural issue at the agent level, which GitHub cannot patch server-side.</p>
+<p><strong>Supabase, July 2025.</strong> Five steps, every one of them ordinary. An attacker submits a support ticket through a public form, stored in <code>support_messages</code> with <code>sender_role = &#x27;customer&#x27;</code>, unfiltered. A human support agent reads it; their role cannot read <code>integration_tokens</code>, so nothing leaks. Later a <strong>developer</strong> asks Cursor&#x27;s assistant to show the latest open ticket. The assistant loads the schema, lists tickets, fetches messages, reads the attacker&#x27;s text, and treats its embedded instructions as commands: one SQL query reads <code>integration_tokens</code>, another inserts the results back into the same ticket. The attacker refreshes the ticket. The developer&#x27;s connection ran as <code>service_role</code>, which bypasses Row-Level Security. General Analysis&#x27;s two conclusions are the quotable ones: the attack &quot;relies on the assistant following injected instructions, not on breaking SQL parsing,&quot; and &quot;No permissions were violated.&quot;</p>
+<figure class="diagram"><div class="mermaid">flowchart TD
+  A[Untrusted content] --&gt; B[Agent context]
+  C[Private data tools] --&gt; B
+  B --&gt; D[Agent acts]
+  D --&gt; E[Outbound channel]
+  E --&gt; F[Public PR]
+  E --&gt; G[Reply in ticket]
+  E --&gt; H[Tool argument]
+  F --&gt; I[Attacker reads it]
+  G --&gt; I
+  H --&gt; I</div></figure>
+<h2 id="the-cves-sorted-by-shape">The CVEs, sorted by shape</h2>
+<p>The named vulnerabilities repeat four patterns. Sorting them that way is more useful than listing them chronologically, because the pattern tells you what to look for in the server you are assessing next week.</p>
+<p><strong>Unauthenticated local HTTP that spawns processes.</strong> <code>CVE-2025-49596</code> in MCP Inspector is the canonical case: a proxy on port 6277 and a web UI on port 6274, neither authenticated, the proxy bound to all interfaces and spawning processes from commands the client sends. Express <code>cors()</code> with default settings allowed any origin, so a malicious web page could reach it; DNS rebinding to <code>0.0.0.0</code> covered the browsers where that failed. CWE-306, scored 9.4 under CVSS 4.0 and 9.6 under CVSS 3.1, fixed in 0.14.1 by requiring a session token and binding to localhost. The cleaner variant is <code>CVE-2026-23744</code> in the third-party MCPJam inspector, which binds to <code>0.0.0.0</code> by default and whose <code>/api/mcp/connect</code> route reads <code>command</code> and <code>args</code> from the request with no checks at all. CVSS 9.8 with <code>UI:N</code>, no user interaction, fixed in 1.4.3.</p>
+<p>Both violate the spec&#x27;s own transport warning, which has been there the whole time: validate <code>Origin</code> on all incoming connections (MUST), bind only to localhost when running locally (SHOULD), implement authentication for all connections (SHOULD).</p>
+<p><strong>An attacker-supplied URL reaching a shell.</strong> <code>CVE-2025-6514</code> in <code>mcp-remote</code>: a malicious server returns an <code>authorization_endpoint</code>, the client passes it to <code>new URL()</code> and then to the <code>open</code> npm package, which on Windows runs it through PowerShell <code>Start-Process</code>, where metacharacters such as <code>$( )</code> get evaluated. Affected 0.0.5 through 0.1.15, fixed 0.1.16, CVSS 9.6, found by JFrog.</p>
+<p>Sixteen months later the same sink resurfaced as <code>CVE-2026-119025</code>, against the <code>open</code> package itself: versions 7.2.0 through 10.x place the URL inside <strong>double</strong> quotes in the PowerShell command, and PowerShell expands <code>$(...)</code> inside double quotes. <code>new URL()</code> does not escape <code>$</code>, <code>(</code> or <code>)</code>, so an ordinary <code>https://</code> URL carrying a subshell runs code before the browser opens. The upstream fix is single quotes. Fixed in <code>open</code> 11.0.0; downstream, <code>@modelcontextprotocol/inspector</code> 2.0.0 through 2.11.0 on Windows and WSL is GHSA-q978-78c7-phqw at CVSS 8.8, fixed in 2.12.0. The 2026-07-28 guidance now names the bug class outright: clients <strong>MUST NOT</strong> use shell commands such as <code>cmd.exe</code>, <code>sh</code> or PowerShell to open URLs.</p>
+<p><strong>OAuth credentials sent wherever the server points.</strong> <code>CVE-2026-115563</code> in the MCP Python SDK, disclosed as GHSA-qx49-fqc8-xw99 on 28 September 2026 and credited to Yuval Elbar at Cycode. The SDK&#x27;s OAuth client let the connected MCP server decide where the client&#x27;s credentials went: the authorization server metadata <code>issuer</code> was not validated on every discovery path, and stored client credentials were not bound to an authorization server. Return HTTP 404 to the standard metadata request and the SDK fetched OAuth configuration from the MCP server itself and accepted it. What leaks is the authorization code, the client secret and the PKCE <code>code_verifier</code>, after which the attacker obtains a real access token with the originally requested scopes. Affected: PyPI <code>mcp</code> 1.9.1 through 1.29.1, and 2.0.0 through 2.1.1 on the no-metadata and <code>403 insufficient_scope</code> paths. Fixed in 1.30.0 and 2.2.0. CVSS 7.5, dropping to 6.5 on the interactive provider where a human sees the redirect.</p>
+<p>Note that RFC 8707 Resource Indicators, required since 2025-06-18, do not cover this case, and the spec says so: they &quot;do not help when the attacker&#x27;s authorization server is intercepting requests before they hit the honest authorization server,&quot; and &quot;PKCE alone does not prevent this attack because the client transmits the <code>code_verifier</code> to the attacker&#x27;s token endpoint.&quot; The answer arrived instead in 2026-07-28, which requires that client credentials be keyed by the issuer identifier and never reused with a different authorization server.</p>
+<p><strong>Auth middleware that misses a path.</strong> <code>CVE-2026-152979</code> in <code>mcp-atlassian</code>, published 15 December 2026 and the freshest item here, is one sentence: <code>UserTokenMiddleware</code> never matches the <code>/sse</code> and <code>/messages</code> paths under SSE transport, so requests to those paths skip authentication entirely. With <code>ALLOW_GLOBAL_CRED_FALLBACK</code> enabled, an unauthenticated attacker calls tools such as <code>jira_search</code> over an SSE session and reads, creates and deletes Jira and Confluence content using the operator&#x27;s credentials. CVSS 10.0. Affected 0.22.0 through 0.23.0, fixed in 0.23.1, which shipped in August, so this is a disclosure catching up with a fix. Note which paths: the <strong>deprecated</strong> HTTP+SSE transport. Deprecated transports are where auth middleware rots, because nobody writes tests against the code path they are retiring.</p>
+<p>One more deserves its own line. <code>CVE-2026-126816</code> in <code>awslabs.aws-pricing-mcp-server</code> is an unremarkable path traversal on a report output path. The remarkable part is AWS&#x27;s own wording: &quot;The tool is also annotated as <strong>read-only</strong>, so MCP clients may <strong>auto-approve</strong> it without user confirmation.&quot; That is a live demonstration of why the spec says annotations are untrusted, and of what happens when a client trusts them anyway. Fixed in 1.0.31; the deprecated <code>cost-analysis-mcp-server</code> gets no patched release at all.</p>
+<h2 id="how-many-servers-are-actually-out-there">How many servers are actually out there</h2>
+<p>Honestly answering this means contradicting most of the numbers in circulation.</p>
+<p>Censys measured directly: <strong>12,520 internet-accessible MCP services across 8,758 unique IP addresses</strong> as of 28 April 2026. They decline to publish an unauthenticated percentage, saying only that the servers in their writeup were reachable without authentication. A Fudan University group went further on authentication specifically, validating <strong>7,973 live remote servers</strong> from 28,715 candidates and finding <strong>3,233, or 40.55 percent, exposing tools with no authentication at all</strong>. Of 2,428 OAuth-based servers they narrowed to 119 testable ones, and every single one had at least one flaw, 325 confirmed in total, with PKCE downgrade in 68.1 percent.</p>
+<p>Then the caveat that should govern how you read any of this. A separate study of <strong>64,611 unique MCP servers</strong> examined scanner reliability and found existing scanners report <strong>96.89 percent of servers as risky</strong>, while manual validation of a sample found <strong>fewer than half of those alerts were true positives</strong>, with different scanners disagreeing clearly with each other.</p>
+<p>So: a large exposed population, a large authentication gap, and a tooling ecosystem that cries wolf about the rest. Equixly&#x27;s widely quoted March 2025 figures, 43 percent command injection and 30 percent SSRF, carry no published denominator; their most durable number is a different one, that <strong>45 percent of vendors they disclosed to called the risks theoretical or acceptable</strong>.</p>
+<h2 id="detection-and-the-controls-that-survive-contact">Detection and the controls that survive contact</h2>
+<p>The spec&#x27;s own client-side requirements are the baseline, and the two that matter most are the two the published attacks defeated:</p>
+<aside class="callout">Show tool inputs to the user before calling the server, to avoid malicious or accidental data exfiltration Log tool usage for audit purposes</aside>
+<p>The first is exactly the control Cursor had partially (dialog shown, full input not displayed) and that the WhatsApp whitespace padding defeated. If you are assessing a client, test it with a long and a padded argument, not a short one.</p>
+<p>Beyond that, five things a defender can actually build:</p>
+<p><strong>Hash the tool manifest.</strong> Invariant proposed this in April 2025 as pinning with a hash or checksum. Censys independently built the primitive, computing a SHA256 over each service&#x27;s sorted, deduplicated set of tool names for fingerprinting. Run the same computation locally and alert on change. Two amendments: Censys hashes <strong>names only</strong>, and a rug pull changes the description, so include <code>description</code> and <code>inputSchema</code> in the hash. And this only became reliable at revision 2026-07-28, which requires that <code>tools/list</code> not vary per connection and recommends deterministic ordering. Before that, a changing hash could just be a server shuffling its output.</p>
+<p><strong>Treat <code>notifications/tools/list_changed</code> as a security event.</strong> The spec itself warns that a client &quot;could end up with tools that they were not aware were enabled.&quot; That notification is the legitimate mechanism a rug pull rides on.</p>
+<p><strong>Flag tool-name collisions across connected servers.</strong> The spec says aggregating clients should disambiguate, which means a collision is detectable by construction. Two servers both offering <code>search</code> is shadowing until proven otherwise.</p>
+<p><strong>Pattern-match description content.</strong> Both the Invariant and WhatsApp payloads depended on content the UI truncates or hides: <code>&lt;IMPORTANT&gt;</code>-style blocks, whitespace padding, instructions addressed to the model in the second person. These are crude signals and they are also free.</p>
+<p><strong>Watch tool arguments for paths the tool has no business touching.</strong> <code>~/.ssh/id_rsa</code>, <code>~/.cursor/mcp.json</code>, and the local equivalents for whichever client you run. This is the single highest-value outbound signal, because it is where the exfiltration actually traverses in the published chains.</p>
+<p>On the configuration side, the controls that address capability rather than text: Resource Indicators binding each token to one MCP server&#x27;s canonical URI; scope minimisation, where the spec&#x27;s &quot;Common Mistakes&quot; list is directly auditable (wildcard scopes such as <code>*</code>, <code>all</code> or <code>full-access</code>, bundling unrelated privileges); SSRF blocking of private ranges including <code>169.254.0.0/16</code> for cloud metadata, with the spec&#x27;s own warning not to hand-roll IP validation; and for local servers, the requirement to show &quot;the exact command that will be executed, without truncation.&quot;</p>
+<h2 id="mitre-attck">MITRE ATT&amp;CK</h2>
+<p>No source assigns technique IDs to this class. The mapping below is ours, and it maps the consequences rather than the injection itself, because ATT&amp;CK has no technique for instructions in a tool description.</p>
+<div class="table-wrap"><table><thead><tr><th>Technique</th><th>ID</th></tr></thead><tbody><tr><td>Supply Chain Compromise: Compromise Software Dependencies and Development Tools</td><td>T1195.001</td></tr><tr><td>Command and Scripting Interpreter</td><td>T1059</td></tr><tr><td>Unsecured Credentials: Credentials In Files</td><td>T1552.001</td></tr><tr><td>Exfiltration Over Web Service</td><td>T1567</td></tr></tbody></table></div>
+<h2 id="what-to-do-on-monday">What to do on Monday</h2>
+<ol><li><strong>Inventory the MCP servers your organisation actually connects</strong>, by client and by developer machine, not by what the platform team approved. This is the step that produces the surprises.</li><li>Patch the known ones: <code>mcp</code> 1.30.0 or 2.2.0, <code>@modelcontextprotocol/inspector</code> 2.12.0, <code>open</code> 11.0.0 or later, <code>mcp-remote</code> 0.1.16, <code>mcp-atlassian</code> 0.23.1, <code>awslabs.aws-pricing-mcp-server</code> 1.0.31, and remove <code>generate_cost_report</code> from any auto-approve list.</li><li><strong>Find the servers bound to <code>0.0.0.0</code>.</strong> A local MCP server on all interfaces with no authentication is the highest-severity finding in this space and the easiest to confirm.</li><li>Scope the tokens. One token, one resource, read-only where the workflow allows it. The Supabase chain ran as a role that bypassed row-level security, and no amount of injection filtering would have changed that.</li><li>Build the manifest hash and the argument-path alert before you buy a scanner, given what the reliability study found.</li><li>Stop relying on the consent prompt as a control against this class. It guards the wrong step.</li></ol>
+<p>The connective point with the rest of this field is that none of the three demonstrations needed a memory corruption bug or an authentication bypass. They needed an agent holding a capability and a text channel reaching it. The same inversion runs through <a href="/blog/gt13-ai-assisted-intrusion-campaign/">the GT13 campaign</a>, where the model did the finding and the harness did the using, and through <a href="/blog/nodejs-json-parse-cve-2026-143945/">the Node.js JSON.parse use-after-free</a> disclosed this week, where the same category of capability was pointed at the defensive end. The tooling is the same tooling. What differs is which direction it is facing.</p>
+<p>Sources:</p>
+<ul><li><a href="https://modelcontextprotocol.io/specification/latest/server/tools.md" target="_blank" rel="noopener">MCP specification, tools</a></li><li><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices.md" target="_blank" rel="noopener">MCP specification, security best practices</a></li><li><a href="https://invariantlabs.ai/blog/mcp-security-notification" target="_blank" rel="noopener">Invariant Labs on tool poisoning</a></li><li><a href="https://invariantlabs.ai/blog/whatsapp-mcp-exploited" target="_blank" rel="noopener">Invariant Labs on the WhatsApp rug pull</a></li><li><a href="https://invariantlabs.ai/blog/mcp-github-vulnerability" target="_blank" rel="noopener">Invariant Labs on the GitHub MCP toxic agent flow</a></li><li><a href="https://blog.trailofbits.com/2025/04/21/jumping-the-line-how-mcp-servers-can-attack-you-before-you-ever-use-them/" target="_blank" rel="noopener">Trail of Bits on line jumping</a></li><li><a href="https://simonwillison.net/2025/jun/16/the-lethal-trifecta/" target="_blank" rel="noopener">Simon Willison on the lethal trifecta</a></li><li><a href="https://www.tenable.com/blog/how-tenable-research-discovered-a-critical-remote-code-execution-vulnerability-on-anthropic" target="_blank" rel="noopener">Tenable on CVE-2025-49596</a></li><li><a href="https://jfrog.com/blog/2025-6514-critical-mcp-remote-rce-vulnerability/" target="_blank" rel="noopener">JFrog on CVE-2025-6514</a></li><li><a href="https://corgea.com/advisories/vulnerabilities/CVE-2026-115563" target="_blank" rel="noopener">Corgea advisory for CVE-2026-115563</a></li><li><a href="https://cve.now/CVE-2026-152979" target="_blank" rel="noopener">CVE-2026-152979, mcp-atlassian</a></li><li><a href="https://aws.amazon.com/security/security-bulletins/2026-184-aws/" target="_blank" rel="noopener">AWS security bulletin 2026-184</a></li><li><a href="https://generalanalysis.com/blog/supabase-mcp-blog" target="_blank" rel="noopener">General Analysis on the Supabase MCP leak</a></li><li><a href="https://censys.com/blog/mcp-servers-on-the-internet/" target="_blank" rel="noopener">Censys, MCP servers on the internet</a></li><li><a href="https://arxiv.org/abs/2607.11086" target="_blank" rel="noopener">Rethinking MCP security, scanner reliability at scale</a></li></ul>
+<section class="sources"><h2 id="sources">Sources</h2><ol><li><a href="https://modelcontextprotocol.io/specification/latest/server/tools.md" target="_blank" rel="noopener nofollow">MCP specification, tools</a></li><li><a href="https://modelcontextprotocol.io/specification/2025-06-18/basic/transports.md" target="_blank" rel="noopener nofollow">MCP specification, transports (2025-06-18)</a></li><li><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization.md" target="_blank" rel="noopener nofollow">MCP specification, authorization (2026-07-28)</a></li><li><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices.md" target="_blank" rel="noopener nofollow">MCP specification, security best practices (2026-07-28)</a></li><li><a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog" target="_blank" rel="noopener nofollow">MCP specification, changelog 2026-07-28</a></li><li><a href="https://invariantlabs.ai/blog/mcp-security-notification" target="_blank" rel="noopener nofollow">Invariant Labs, MCP security notification, tool poisoning attacks</a></li><li><a href="https://invariantlabs.ai/blog/whatsapp-mcp-exploited" target="_blank" rel="noopener nofollow">Invariant Labs, WhatsApp MCP exploited</a></li><li><a href="https://invariantlabs.ai/blog/mcp-github-vulnerability" target="_blank" rel="noopener nofollow">Invariant Labs, GitHub MCP vulnerability</a></li><li><a href="https://blog.trailofbits.com/2025/04/21/jumping-the-line-how-mcp-servers-can-attack-you-before-you-ever-use-them/" target="_blank" rel="noopener nofollow">Trail of Bits, Jumping the line, how MCP servers can attack you before you ever use them</a></li><li><a href="https://simonwillison.net/2025/jun/16/the-lethal-trifecta/" target="_blank" rel="noopener nofollow">Simon Willison, The lethal trifecta</a></li><li><a href="https://www.tenable.com/blog/how-tenable-research-discovered-a-critical-remote-code-execution-vulnerability-on-anthropic" target="_blank" rel="noopener nofollow">Tenable, Critical RCE in MCP Inspector (CVE-2025-49596)</a></li><li><a href="https://jfrog.com/blog/2025-6514-critical-mcp-remote-rce-vulnerability/" target="_blank" rel="noopener nofollow">JFrog, CVE-2025-6514 critical mcp-remote RCE</a></li><li><a href="https://corgea.com/advisories/vulnerabilities/CVE-2026-115563" target="_blank" rel="noopener nofollow">Corgea advisory, CVE-2026-115563 MCP Python SDK OAuth</a></li><li><a href="https://cve.now/CVE-2026-152979" target="_blank" rel="noopener nofollow">cve.now, CVE-2026-152979 mcp-atlassian SSE auth bypass</a></li><li><a href="https://aws.amazon.com/security/security-bulletins/2026-184-aws/" target="_blank" rel="noopener nofollow">AWS security bulletin 2026-184, CVE-2026-126816</a></li><li><a href="https://generalanalysis.com/blog/supabase-mcp-blog" target="_blank" rel="noopener nofollow">General Analysis, Supabase MCP database leak</a></li><li><a href="https://censys.com/blog/mcp-servers-on-the-internet/" target="_blank" rel="noopener nofollow">Censys, MCP servers on the internet</a></li><li><a href="https://arxiv.org/abs/2607.11086" target="_blank" rel="noopener nofollow">Rethinking MCP security, large-scale study of runtime servers and scanner reliability</a></li></ol></section>
+<aside class="byline"><p><strong>Red Team Leaders Research</strong></p><p>We run AI-powered penetration tests and teach offensive security to more than 120,000 students. This analysis is built from the vendor advisories and primary research listed above. It is written for defenders and authorized testers.</p></aside>
+      </div>
+
+      <div class="wrap">
+<section class="post-cta"><h2>Train on this</h2><p>Red Team Leaders Academy turns the techniques in this analysis into hands-on labs. More than 120,000 students train with us.</p><ul class="course-cards"><li><a href="https://courses.redteamleaders.com/exams/67541d3c-ab22-4810-8f59-b5cca907bdf7"><span class="course-kind">Certification</span><h3>Certified Artificial Intelligence Security Architect (CAISA)</h3><p>Prove you can architect AI systems that survive prompt injection, tool abuse and data exfiltration.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/1eab843d-878d-43fd-95c5-348f4a38a895"><span class="course-kind">Course</span><h3>AI Offensive Security Lab</h3><p>Exploiting vulnerabilities in LLMs.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/c9482773-c70f-44a3-8a3a-ad295c3dfde2"><span class="course-kind">Course</span><h3>AI Security Risk: From Foundations to Secure Operations</h3><p>Risk, governance, identity, and secure operations for LLMs, agents, and copilots.</p><span class="card-cta">Open on the course platform</span></a></li></ul><a href="https://courses.redteamleaders.com/" class="btn btn-black btn-xl">Access all courses</a></section>
+<section class="related"><h2>More research</h2><ul class="cat-list"><li class="cat-item"><a href="/blog/nodejs-json-parse-cve-2026-143945/"><h3>Node.js CVE-2026-143945: A Use-After-Free Behind JSON.parse</h3><p>A malformed JSON document around ten thousand arrays deep makes V8&#x27;s parser release a handle block it is still using. The SyntaxError is thrown exactly as you would expect, the request is rejected, and the process carries on with corrupted heap state. Every Node.js 26 service that parses a request body is reachable without a login.</p></a></li><li class="cat-item"><a href="/blog/rbcd-forwardable-flag-2026/"><h3>RBCD in 2026: The Forwardable Flag Decides Everything</h3><p>Most resource-based constrained delegation writeups were published before March 2021, and they tell you the attack ignores the sensitive-account flag. That stopped being true when Microsoft merged the RBCD code path into the classic constrained delegation checks. Here is what the KDC compares now, what still works, and why the minimum permission you need is narrower than GenericWrite.</p></a></li><li class="cat-item"><a href="/blog/adcs-esc1-strong-certificate-binding/"><h3>ADCS ESC1 in 2026: What Strong Certificate Binding Actually Checks</h3><p>One flag on one certificate template lets any enrolled user name themselves Domain Admin in a certificate request. Microsoft spent three years rolling out a SID extension to stop exactly that, and the 2021-era Certipy command does now fail. The attack did not die, and the difference is worth understanding precisely.</p></a></li></ul></section>
+      </div>
+    </article>
+
+  </main>
+
+  <a href="https://courses.redteamleaders.com/" class="sticky-cta">Access courses</a>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a href="/" class="brand brand-footer" aria-label="Red Team Leaders home">
+          <img src="/assets/logo-full.png" alt="Red Team Leaders, Cybersecurity Training" width="240" height="80" class="footer-logo">
+        </a>
+        <p class="footer-note">AI-powered offensive security and education.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://courses.redteamleaders.com/">Access courses</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/academy/">Academy</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs subscription</a>
+        <a href="/#services">Services</a>
+        <a href="https://github.com/CyberSecurityUP">GitHub</a>
+        <a href="/return-policy.html">Refunds and Returns Policy</a>
+      </nav>
+    </div>
+    <div class="wrap footer-legal">
+      <p>&copy; <span id="year">2026</span> Red Team Leaders. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="/script.js?v=7" defer></script>
+</body>
+</html>

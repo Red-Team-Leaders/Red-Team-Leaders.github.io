@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RBCD Attack and the Forwardable Flag | Red Team Leaders</title>
+  <meta name="description" content="What the KDC checks on an S4U2proxy request, why Protected Users now stops RBCD, the minimum write right, and the 4769 field that detects it.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://redteamleaders.com/blog/rbcd-forwardable-flag-2026/">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Red Team Leaders">
+  <meta property="og:title" content="RBCD Attack and the Forwardable Flag | Red Team Leaders">
+  <meta property="og:description" content="What the KDC checks on an S4U2proxy request, why Protected Users now stops RBCD, the minimum write right, and the 4769 field that detects it.">
+  <meta property="og:url" content="https://redteamleaders.com/blog/rbcd-forwardable-flag-2026/">
+  <meta property="og:image" content="https://redteamleaders.com/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="RBCD Attack and the Forwardable Flag | Red Team Leaders">
+  <meta name="twitter:description" content="What the KDC checks on an S4U2proxy request, why Protected Users now stops RBCD, the minimum write right, and the 4769 field that detects it.">
+  <meta name="twitter:image" content="https://redteamleaders.com/assets/og-image.png">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/assets/favicon.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=7">
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      securityLevel: 'strict',
+      theme: 'base',
+      themeVariables: {
+        darkMode: true,
+        background: '#0a0a0a',
+        primaryColor: '#141414',
+        primaryBorderColor: '#c81e26',
+        primaryTextColor: '#e4e4e4',
+        lineColor: '#6b6b6b',
+        secondaryColor: '#161616',
+        tertiaryColor: '#0e0e0e',
+        fontFamily: 'ui-sans-serif, system-ui, sans-serif',
+        fontSize: '15px'
+      }
+    });
+  </script>
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BlogPosting",
+   "@id": "https://redteamleaders.com/blog/rbcd-forwardable-flag-2026/#article",
+   "headline": "RBCD in 2026: The Forwardable Flag Decides Everything",
+   "description": "Most resource-based constrained delegation writeups were published before March 2021, and they tell you the attack ignores the sensitive-account flag. That stopped being true when Microsoft merged the RBCD code path into the classic constrained delegation checks. Here is what the KDC compares now, what still works, and why the minimum permission you need is narrower than GenericWrite.",
+   "datePublished": "2026-12-19",
+   "dateModified": "2026-12-19",
+   "inLanguage": "en",
+   "url": "https://redteamleaders.com/blog/rbcd-forwardable-flag-2026/",
+   "image": "https://redteamleaders.com/assets/og-image.png",
+   "articleSection": "Attack technique",
+   "keywords": "resource-based constrained delegation, RBCD attack, msDS-AllowedToActOnBehalfOfOtherIdentity, S4U2self, S4U2proxy, forwardable flag, WriteAccountRestrictions, MachineAccountQuota, Protected Users, NonForwardableDelegation",
+   "author": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/",
+    "logo": {
+     "@type": "ImageObject",
+     "url": "https://redteamleaders.com/assets/logo.png"
+    }
+   },
+   "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://redteamleaders.com/blog/rbcd-forwardable-flag-2026/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Home",
+     "item": "https://redteamleaders.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Blog",
+     "item": "https://redteamleaders.com/blog/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "RBCD in 2026: The Forwardable Flag Decides Everything",
+     "item": "https://redteamleaders.com/blog/rbcd-forwardable-flag-2026/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Does RBCD still bypass \"Account is sensitive and cannot be delegated\"?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No, and this is the single most common stale claim in RBCD content. Since the March 2021 enforcement phase of the CVE-2020-16996 fix, the RBCD code path is merged with the classic constrained delegation logic, which means the forwardable check in MS-SFU 3.2.5.2.3 applies. The S4U2self ticket for a sensitive account is still issued but with forwardable cleared, and S4U2proxy then rejects it. Writeups from 2019 and 2020 describing a bypass are describing behaviour that is no longer the default."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What is the minimum permission needed on the target computer object?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "WriteProperty on the Account Restrictions property set, Rights-GUID 4c164200-20c0-11d0-a768-00aa006e0529, which contains msDS-AllowedToActOnBehalfOfOtherIdentity among its Windows Server 2012 members. GenericAll, GenericWrite, WriteDacl, WriteOwner and object ownership all work too, but the property set is the narrow one, and it is granted by the \"can join this computer to the domain\" option on pre-created computer objects."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Did Windows Server 2025 change the MachineAccountQuota default?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. It is still 10. Microsoft's What's New in Windows Server 2025 page documents a long list of Active Directory hardening changes and MachineAccountQuota is not among them. It did add randomly generated default computer account passwords and blocked setting a computer account password to the account name, neither of which affects tooling that supplies an explicit password."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Why do I still need an account the KDC can encrypt a ticket to?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Because S4U2self produces a service ticket to the requesting service, encrypted to that service's long-term key. A machine account or a user with an SPN has one. An SPN-less user does not, which is why the published variant uses User-to-User, where the KDC encrypts with a TGT session key instead. The Impacket route sets the account's NT hash to the TGT session key so the long-term key and the session key coincide, which destroys the account for normal use and, per the most recent research, depends on RC4 still being permitted in the domain."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Red Team Leaders home">
+        <img src="/assets/logo-mark.png" alt="" width="40" height="40" class="brand-mark">
+        <span class="brand-name">Red Team Leaders</span>
+      </a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <a href="/#courses">Courses</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/#services">Services</a>
+        <a href="/#contact">Contact</a>
+        <a href="https://courses.redteamleaders.com/" class="nav-cta">Access courses</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <div class="wrap post-head">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a> <span>/</span> <a href="/blog/">Blog</a> <span>/</span> <span>Attack technique</span>
+        </nav>
+        <p class="post-meta"><span class="post-cat">Attack technique</span><time datetime="2026-12-19">December 19, 2026</time><span>14 min read</span></p>
+        <h1 class="post-title">RBCD in 2026: The Forwardable Flag Decides Everything</h1>
+        <p class="post-dek">One security descriptor on one computer object converts a write permission into code execution as any user you name. The attribute is <strong>msDS-AllowedToActOnBehalfOfOtherIdentity</strong>, the check is an NT access check, and the thing that decides whether the chain completes is a single ticket flag.</p>
+      </div>
+
+      <div class="wrap post-body">
+<aside class="takeaways" aria-labelledby="takeaways-title"><h2 id="takeaways-title">Key takeaways</h2><ul><li>RBCD works because the KDC leaves the S4U2self ticket forwardable for a principal that has neither TrustedToAuthForDelegation set nor msDS-AllowedToDelegateTo populated. A freshly created machine account has neither, which is why the attack never needed the protocol transition bit.</li><li>Since the March 2021 enforcement of CVE-2020-16996, the forwardable check applies to the RBCD path too. Protected Users membership and the sensitive-account flag now stop the chain. Any writeup claiming otherwise describes pre-2021 behaviour and a lot of them still do.</li><li>The minimum right needed is WriteProperty on the Account Restrictions property set, GUID 4c164200-20c0-11d0-a768-00aa006e0529, which is far more commonly delegated than GenericWrite and is exactly what the &quot;can join this computer to the domain&quot; checkbox hands out.</li><li>ms-DS-MachineAccountQuota still defaults to 10 as of December 2026, including in Windows Server 2025 and in newly created domains. Microsoft&#x27;s own What&#x27;s New page does not touch it.</li><li>Microsoft&#x27;s own documentation for event 4769 says a populated Transited Services field means constrained delegation was used. That one field is the most durable detection in the chain, and it beats pinning a literal Ticket Options value.</li></ul></aside>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#two-directions-of-control">Two directions of control</a></li><li><a href="#what-the-kdc-compares">What the KDC compares</a></li><li><a href="#the-chain-as-the-tools-implement-it">The chain, as the tools implement it</a></li><li><a href="#what-actually-blocks-it">What actually blocks it</a></li><li><a href="#where-the-write-primitive-comes-from">Where the write primitive comes from</a></li><li><a href="#detection">Detection</a></li><li><a href="#the-cross-forest-footnote">The cross-forest footnote</a></li><li><a href="#mitigation-and-response-in-order">Mitigation and response, in order</a></li><li><a href="#mitre-attck">MITRE ATT&amp;CK</a></li></ol></nav>
+<p>If you learned RBCD from a 2019 writeup, one of the things you learned is wrong, and it is the part that matters most to whoever is defending the domain.</p>
+<p>Those writeups say the attack ignores &quot;Account is sensitive and cannot be delegated.&quot; That was true when they were written. It stopped being true on 9 March 2021, when the enforcement phase of the CVE-2020-16996 fix merged the resource-based constrained delegation logic into the classic constrained delegation checks. The attack still works. It no longer works against a protected account, and the difference turns on one bit in one ticket. What follows walks the chain as the KDC evaluates it today, starting from the protocol rather than from the tool invocation.</p>
+<h2 id="two-directions-of-control">Two directions of control</h2>
+<p>Classic Kerberos constrained delegation is configured on the front-end service, in <code>msDS-AllowedToDelegateTo</code>, which MS-SFU calls <code>ServicesAllowedToSendForwardedTicketsTo</code>: a list of SPNs the service may forward to, and configuring it needs domain admin rights.</p>
+<p>Resource-based constrained delegation inverts the direction. The configuration lives on the <strong>resource</strong>, in <code>msDS-AllowedToActOnBehalfOfOtherIdentity</code>, and names which services may forward tickets to it. Microsoft&#x27;s framing is that this &quot;shifts the decision of whether a server should trust the source of a delegated identity from the delegating-from domain administrator to the resource owner.&quot;</p>
+<p>That sentence is the vulnerability, stated by the vendor as a feature. The resource owner decides. If you can write to a computer object, you own that decision for that computer.</p>
+<p>The attribute itself is worth looking at closely:</p>
+<div class="table-wrap"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td>LDAP display name</td><td><code>msDS-AllowedToActOnBehalfOfOtherIdentity</code></td></tr><tr><td>Attribute OID</td><td><code>1.2.840.113556.1.4.2182</code></td></tr><tr><td>System-Id-Guid</td><td><code>3f78c3e5-f79a-46bd-a0b8-9d18116ddc79</code></td></tr><tr><td>Syntax</td><td><code>String(NT-Sec-Desc)</code></td></tr><tr><td>In Global Catalog</td><td>False</td></tr></tbody></table></div>
+<p>Two things follow. The syntax is a security descriptor, not a list, so the KDC performs a real NT access check against a DACL rather than a string comparison. And the attribute is not replicated to the Global Catalog, so a forest-wide hunt over port 3268 finds nothing. Microsoft&#x27;s supported management surface never names it either: you get <code>Set-ADComputer -PrincipalsAllowedToDelegateToAccount</code>, and the GUI tools cannot manage it at all.</p>
+<h2 id="what-the-kdc-compares">What the KDC compares</h2>
+<p>MS-SFU 3.2.5.2.3 is the algorithm, and it is short enough to quote the operative clause:</p>
+<aside class="callout">If the delegation policy was not satisfied via <em>ServicesAllowedToSendForwardedTicketsTo</em>, this is the KDC for Service 2, and the Service 2 account&#x27;s <em>ServicesAllowedToReceiveForwardedTicketsFrom</em> is nonempty and <strong>cname</strong> in the encrypted part of both TGTs match, the <strong>KDC</strong> creates a <strong>Token/Authorization Context</strong> for Service 1 from the PAC data in Service 1&#x27;s <strong>TGT</strong>. Then the <strong>KDC</strong> performs an access check using the <em>ServicesAllowedToReceiveForwardedTicketsFrom</em> parameter.</aside>
+<p>Classic KCD is tried first. RBCD is the fallback branch. A DACL miss returns <code>KRB-ERR-BADOPTION</code> with <code>STATUS_NOT_FOUND</code>.</p>
+<p>The next clause is the one everything hinges on:</p>
+<aside class="callout">If the service ticket in the <strong>additional-tickets</strong> field is not set to forwardable, then the <strong>KDC</strong> MUST return KRB-ERR-BADOPTION with STATUS_ACCOUNT_RESTRICTION.</aside>
+<p>So the chain needs a forwardable evidence ticket. Where does one come from, for an account that has no delegation configured at all?</p>
+<p>From S4U2self, and from a clause that reads like an oversight until you trace it. MS-SFU 3.2.5.1.2 says the KDC MUST NOT set the forwardable flag when <code>TrustedToAuthenticationForDelegation</code> is <strong>FALSE and</strong> <code>ServicesAllowedToSendForwardedTicketsTo</code> is nonempty. Both conditions. A machine account created five minutes ago has the <code>TA</code> bit clear and an empty <code>msDS-AllowedToDelegateTo</code>, so the second condition is unmet, the clause does not fire, and the KDC leaves the ticket forwardable.</p>
+<p>Microsoft states the policy intent without ambiguity:</p>
+<aside class="callout">As a result, resource-based constrained delegation can&#x27;t use the Trusted-to-Authenticate-for-Delegation bit that previously controlled protocol transition. The KDC always allows protocol transition when performing resource-based constrained delegation as though the bit were set.</aside>
+<p>That is why RBCD never needed <code>TRUSTED_TO_AUTH_FOR_DELEGATION</code> (<code>0x01000000</code>), and why it has always been the cheaper of the two delegation attacks. The compensating control Microsoft shipped is a pair of well-known SIDs: an S4U2self ticket derived this way carries <code>SERVICE_ASSERTED_IDENTITY</code> (<code>S-1-18-2</code>) in <code>ExtraSids</code> instead of <code>AUTHENTICATION_AUTHORITY_ASSERTED_IDENTITY</code> (<code>S-1-18-1</code>). A resource that cares about the difference between &quot;this user authenticated&quot; and &quot;a service asserted this user&quot; has exactly one way to tell, and almost nothing checks it.</p>
+<figure class="diagram"><div class="mermaid">sequenceDiagram
+  participant O as Operator
+  participant DC as KDC
+  participant T as Target host
+  O-&gt;&gt;DC: AS-REQ as FAKE01$
+  DC--&gt;&gt;O: TGT
+  O-&gt;&gt;DC: S4U2self, PA-FOR-USER = Administrator
+  DC--&gt;&gt;O: ST to FAKE01$, forwardable
+  Note over DC: TA clear + AllowedToDelegateTo empty
+  O-&gt;&gt;DC: S4U2proxy, PA-PAC-OPTIONS bit 3
+  DC-&gt;&gt;DC: Access check on target DACL
+  DC-&gt;&gt;DC: Check additional-ticket forwardable
+  DC--&gt;&gt;O: ST for cifs/target as Administrator
+  O-&gt;&gt;T: Pass the ticket</div></figure>
+<p>Note the PA-PAC-OPTIONS detail. The client has to opt in to the RBCD branch by setting bit 3 of that structure in the S4U2proxy request. harmj0y records that Rubeus needed a code change for exactly this, contributed by Elad Shamir.</p>
+<h2 id="the-chain-as-the-tools-implement-it">The chain, as the tools implement it</h2>
+<p>Four steps. The operator starts with write access to a computer object and ends holding a ticket as whoever they named.</p>
+<p><strong>Get a principal the KDC can encrypt to.</strong> A machine account is the usual choice, because the quota allows it.</p>
+<figure class="code"><span class="code-lang">bash</span><pre><code>impacket-addcomputer -computer-name &#x27;FAKE01$&#x27; -computer-pass &#x27;Str0ngPass!&#x27; \
+  -dc-ip 10.0.0.10 &#x27;corp.local/lowpriv:Password1&#x27;</code></pre></figure>
+<p>From Windows, Powermad does the same through a direct LDAP add:</p>
+<figure class="code"><span class="code-lang">powershell</span><pre><code>New-MachineAccount -MachineAccount FAKE01 `
+  -Password $(ConvertTo-SecureString &#x27;Str0ngPass!&#x27; -AsPlainText -Force)</code></pre></figure>
+<p><strong>Write the attribute.</strong></p>
+<figure class="code"><span class="code-lang">bash</span><pre><code>impacket-rbcd -delegate-from &#x27;FAKE01$&#x27; -delegate-to &#x27;TARGET$&#x27; \
+  -action write -dc-ip 10.0.0.10 &#x27;corp.local/lowpriv:Password1&#x27;</code></pre></figure>
+<p>The Metasploit port, <code>auxiliary/admin/ldap/rbcd</code>, documents the semantics more explicitly: READ prints the ACL contents, WRITE adds an ACE to the descriptor DACL, REMOVE strips matching ACEs, and FLUSH deletes the security descriptor entirely. On a target that legitimately uses RBCD, FLUSH is destructive and REMOVE is the correct cleanup, which is the kind of distinction that separates an engagement from an outage. Working from a relayed authentication instead of credentials, <code>ntlmrelayx.py --delegate-access</code> performs the same write.</p>
+<p><strong>Run the two S4U exchanges.</strong></p>
+<figure class="code"><span class="code-lang">bash</span><pre><code>impacket-getST -spn &#x27;cifs/target.corp.local&#x27; -impersonate Administrator \
+  -dc-ip 10.0.0.10 &#x27;corp.local/FAKE01$:Str0ngPass!&#x27;</code></pre></figure>
+<p>Rubeus does it in one command with <code>/user</code>, <code>/rc4</code>, <code>/impersonateuser</code> and <code>/msdsspn</code>.</p>
+<p><strong>Use the ticket.</strong> The <code>sname</code> is not integrity protected in the KRB-CRED file, so <code>-altservice</code> (Impacket) or <code>/altservice</code> (Rubeus) rewrites the service class on a ticket you already hold. One <code>cifs</code> ticket becomes <code>host</code>, <code>ldap</code> and <code>http</code> tickets for the same machine. In practice that is full host takeover, and it is why &quot;they only got a file share ticket&quot; is not a containment statement.</p>
+<figure class="diagram"><div class="mermaid">flowchart LR
+  A[Write on computer object] --&gt; B[ST as Administrator]
+  B --&gt; C[cifs: file system]
+  B --&gt; D[host: remote exec]
+  B --&gt; E[http: WinRM]
+  B --&gt; F[ldap: DCSync if DC]
+  D --&gt; G[SYSTEM on host]
+  G --&gt; H[LSASS, cached creds]
+  H --&gt; I[Next host]</div></figure>
+<p>The <code>ldap</code> row is the one to check first during triage. If the target computer object was a domain controller, the same ticket reaches the directory replication interface, and the incident stops being about one host.</p>
+<h2 id="what-actually-blocks-it">What actually blocks it</h2>
+<p>This is where the 2021 change lands.</p>
+<p><strong>&quot;Account is sensitive and cannot be delegated&quot;</strong> is the <code>ND</code> bit, <code>ADS_UF_NOT_DELEGATED</code>, <code>0x00100000</code>. MS-SFU says the KDC SHOULD NOT set forwardable in the S4U2self ticket when <code>DelegationNotAllowed</code> is set on the principal. The ticket is still issued. NetSPI&#x27;s analysis of the Bronze Bit work makes the point precisely: a service can still obtain an S4U2self ticket for a protected user, it just cannot use it. The failure is at S4U2proxy, with <code>STATUS_ACCOUNT_RESTRICTION</code>.</p>
+<p>S4U2self itself is never blocked, so an operator can still pull a ticket for a protected account and read its PAC for group memberships. Recon survives even when impersonation does not.</p>
+<p><strong>Protected Users</strong> gives you the same block plus more. Microsoft&#x27;s documentation says members cannot use NTLM, cannot use DES or RC4 in preauthentication, cannot &quot;delegate with unconstrained or constrained delegation,&quot; and have their TGT lifetime forced to 240 minutes with no renewal. BloodHound&#x27;s own <code>AllowedToAct</code> documentation confirms the practical effect: users in Protected Users cannot be impersonated.</p>
+<p><strong>What does not block it:</strong> authentication policies and authentication policy silos. This gets asserted a lot, and Microsoft&#x27;s page on the feature never mentions S4U, S4U2self or S4U2proxy. Its only delegation statement concerns Protected Users membership. Silos restrict where an identity may authenticate. Because they are almost always deployed alongside putting Tier 0 accounts into Protected Users, the protection people credit to silos is in practice the Protected Users protection.</p>
+<p>The enforcement control itself, for anyone auditing a domain:</p>
+<figure class="code"><pre><code>HKLM\System\CurrentControlSet\Services\Kdc
+    NonForwardableDelegation    REG_DWORD
+        0 = enforcement mode (protected)
+        1 = enforcement disabled</code></pre></figure>
+<p>Read the semantics carefully, because they invert the usual convention and the KB&#x27;s own table makes it easy to get backwards. The update does not create the value. Absent the value, enforcement applies. MS-SFU puts it beyond argument: domain controllers &quot;will be in <strong>Enforcement</strong> mode unless the enforcement mode registry key is set to (1) disabled.&quot; A domain where someone set it to 1 during the 2021 rollout and never went back is a domain where the sensitive flag still does nothing.</p>
+<h2 id="where-the-write-primitive-comes-from">Where the write primitive comes from</h2>
+<p>GenericAll, GenericWrite, WriteDacl and WriteOwner all work, and harmj0y&#x27;s original point stands: domain admin rights are not required. But the minimum is narrower, and it is the one that does not show up in a typical permissions review. <code>msDS-AllowedToActOnBehalfOfOtherIdentity</code> is a member of the <strong>User-Account-Restrictions</strong> property set, Rights-GUID <code>4c164200-20c0-11d0-a768-00aa006e0529</code>, displayed in the GUI as &quot;Account Restrictions.&quot; WriteProperty on that property set is sufficient, and it is a right organisations delegate casually.</p>
+<p>Dirk-jan Mollema traced the consequence years ago and it has not improved. Setting &quot;The following user or group can join this computer to the domain&quot; on a pre-created computer object grants write access to several properties including that property set. Set it to Authenticated Users and every account in the domain can configure RBCD on that machine. BloodHound models this as the <code>WriteAccountRestrictions</code> edge, and Garrett Foster&#x27;s 2025 writeup confirms the property set is what makes the edge traversable.</p>
+<p>The creator path is the other quiet one. NetSPI documents that whoever creates a machine account under the quota can write <code>msDS-AllowedToActOnBehalfOfOtherIdentity</code> on it, and notably cannot write <code>msDS-AllowedToDelegateTo</code>. Classic KCD is out of reach for a creator. RBCD is not. Shelltrail&#x27;s 2025 research extends this to delegated domain-join accounts, which become the <strong>owner</strong> of objects they create and can therefore grant themselves whatever they need.</p>
+<p>And the quota itself: <code>ms-DS-MachineAccountQuota</code> still defaults to 10. We checked this specifically because the claim that Windows Server 2025 changed it circulates. Microsoft&#x27;s What&#x27;s New page for Server 2025 lists LDAP sealing by default, confidential attribute encryption, randomised default machine account passwords, RC4 TGT removal, PKINIT crypto agility, dMSA and functional level 10. MachineAccountQuota is absent from a page that documents nearly everything else. Administrators and anyone with delegated create permissions are not subject to it at all.</p>
+<p>When the quota is 0, the published routes are an existing computer account whose password you can set (<code>addcomputer.py -no-add</code>), a user with an SPN, or an SPN-less user via User-to-User. Hunter Wade&#x27;s October 2026 work at Sprocket is the current reference for that last one, and the prerequisites he states are the useful part: RC4 must still be permitted in the domain, and the technique destroys the account it uses. Given that updates from April 2026 move KDCs toward assuming AES only, the SPN-less variant is on a clock.</p>
+<h2 id="detection">Detection</h2>
+<p>Three events, in increasing order of usefulness.</p>
+<p><strong>4741, computer account created.</strong> Requires Audit Computer Account Management, fires only on domain controllers, and covers the account creation step and nothing else: its attribute list carries <code>AllowedToDelegateTo</code> and has no field for <code>msDS-AllowedToActOnBehalfOfOtherIdentity</code>. RBCD is invisible to 4741.</p>
+<p><strong>5136, directory object modified.</strong> This is the RBCD write event, with a caveat that disqualifies it in most environments out of the box. Microsoft: &quot;To generate this event, the modified object must have an appropriate entry in SACL: the &#x27;Write&#x27; action auditing for specific attributes.&quot; No SACL, no event. Expect two per change, <code>Value Deleted</code> (<code>%%14675</code>) then <code>Value Added</code> (<code>%%14674</code>).</p>
+<figure class="code"><pre><code># KQL
+event.code: &quot;5136&quot; and winlog.event_data.AttributeLDAPDisplayName: &quot;msDS-AllowedToActOnBehalfOfOtherIdentity&quot;
+
+# Splunk
+index=win EventCode=5136 LDAPDisplayName=msDS-AllowedToActOnBehalfOfOtherIdentity</code></pre></figure>
+<p>Forestall publishes two Sigma rules on this event, both mapped to T1098: one at high severity for any write to the attribute, and one at critical that adds an <code>ObjectDN</code> condition matching <code>,OU=Domain Controllers,</code> or a DN starting <code>CN=krbtgt,</code>. RBCD on krbtgt is a persistence backdoor, not an escalation, and the split is the right priority model.</p>
+<p><strong>4769, service ticket requested.</strong> The best signal, and it comes from Microsoft&#x27;s own field documentation:</p>
+<aside class="callout"><strong>Transited Services</strong> [Type = UnicodeString]: this field contains list of SPNs which were requested if constrained Kerberos delegation was used.</aside>
+<p>A populated <code>Transited Services</code> means delegation happened. swolfsec observed it as &quot;very often a blank value or rather &#x27;-&#x27;&quot; in normal traffic, which makes presence the detection rather than any particular value.</p>
+<figure class="code"><pre><code># Splunk, S4U2Proxy
+index=win EventCode=4769 NOT TransitedServices=&quot;-&quot;</code></pre></figure>
+<p>His published rules pin <code>TicketOptions=0x40820010</code> alongside this. Do not copy that part: one literal flag combination is brittle. His KQL also writes <code>TransmittedServices</code> where the Splunk writes <code>TransitedServices</code>, which looks like a typo, so check the field name against your own ECS mapping.</p>
+<p>One genuinely useful knob: bad-options failures, which is what a <strong>failed</strong> RBCD attempt looks like, are only logged when <code>KdcExtraLogLevel</code> has the <code>0x10</code> flag set. Without it you see the successes and none of the probing.</p>
+<p>For hunting existing configuration, remember the Global Catalog gap:</p>
+<figure class="code"><span class="code-lang">powershell</span><pre><code>Get-ADObject -LDAPFilter &#x27;(msDS-AllowedToActOnBehalfOfOtherIdentity=*)&#x27; `
+  -Properties msDS-AllowedToActOnBehalfOfOtherIdentity -Server dc01.corp.local</code></pre></figure>
+<p>Run it per domain, against a domain controller, not against a GC port. Then run the creator query. A machine account with <code>ms-DS-CreatorSID</code> populated was created by a non-administrator, which is the account the quota was counting:</p>
+<figure class="code"><span class="code-lang">powershell</span><pre><code>Get-ADComputer -Filter &#x27;ms-DS-CreatorSID -like &quot;*&quot;&#x27; -Properties ms-DS-CreatorSID</code></pre></figure>
+<h2 id="the-cross-forest-footnote">The cross-forest footnote</h2>
+<p>Synacktiv published the most recent protocol-level work in March 2026, and two details from it appear nowhere else. Step four of a cross-domain chain needs the <code>branch-aware</code> flag in PA-PAC-OPTIONS, which neither Rubeus nor Impacket sets, and the step six ticket is always RC4 encrypted. Their cross-forest attempts failed at S4U2proxy with <code>KDC_ERR_POLICY</code>, and after ruling out SID filtering and TGT delegation on the trust they concluded, citing Microsoft&#x27;s own constrained delegation paper, that cross-forest RBCD works only when the impersonated user is in the same forest as the delegating principal.</p>
+<p>Combine that with the RC4 deprecation schedule and the trajectory is clear: the protocol-level edges of this attack are closing, and the core of it, a write permission on a computer object, is not closing at all.</p>
+<h2 id="mitigation-and-response-in-order">Mitigation and response, in order</h2>
+<ol><li><strong>Check <code>NonForwardableDelegation</code> on every domain controller.</strong> If the value exists and is 1 somewhere, the sensitive-account flag is doing nothing on that DC. This is step one because every control below it depends on enforcement being on, and it is the step nobody does.</li><li>Audit who holds GenericAll, GenericWrite, WriteDacl, WriteOwner and <strong>WriteAccountRestrictions</strong> on computer objects. The property set is the one your last review missed.</li><li>Inspect pre-created computer objects for a &quot;can join this computer to the domain&quot; principal set to Everyone or Authenticated Users, and strip the Write Account Restrictions and Special ACEs where it is.</li><li>Enumerate existing <code>msDS-AllowedToActOnBehalfOfOtherIdentity</code> values per domain. Few environments configure RBCD deliberately, so the baseline should be close to empty and anything on a domain controller or krbtgt is an incident.</li><li>Put Tier 0 accounts in Protected Users <strong>and</strong> set the sensitive flag. Microsoft&#x27;s own troubleshooting guidance notes a Protected Users member may show no sensitive flag in the admin tools, so check both when you investigate a delegation failure.</li><li>Set <code>ms-DS-MachineAccountQuota</code> to 0 and delegate computer creation explicitly. This raises the cost rather than removing the attack, since an existing machine account or an SPN-bearing user substitutes.</li><li>Enable write auditing in the SACL for the attribute, and set <code>KdcExtraLogLevel</code> to <code>0x10</code>, or your 5136 and failed-4769 detections are rules against events that never arrive.</li></ol>
+<p>After the operator holds a ticket on the target, the path usually continues through LSASS, which is where <a href="/blog/ppl-abuse-edr-tampering-service-registry/">Protected Process Light and EDR tampering</a> come in. And for the other route to the same outcome through the certificate authority, <a href="/blog/adcs-esc1-strong-certificate-binding/">ESC1 and strong certificate binding</a> follows the same arc as this one: an old attack, a Microsoft hardening rollout that genuinely changed it, and a body of public writeups that never got updated.</p>
+<h2 id="mitre-attck">MITRE ATT&amp;CK</h2>
+<p>ATT&amp;CK&#x27;s own mapping for RBCD abuse is T1098, via the G1059 NIMBUS MANTICORE procedure example, which states the group &quot;has also abused Resource-Based Constrained Delegation (RBCD) assignments to impersonate high-privileged users.&quot; The rest of the chain below is our mapping.</p>
+<div class="table-wrap"><table><thead><tr><th>Technique</th><th>ID</th></tr></thead><tbody><tr><td>Account Manipulation</td><td>T1098</td></tr><tr><td>Steal or Forge Kerberos Tickets</td><td>T1558</td></tr><tr><td>Use Alternate Authentication Material: Pass the Ticket</td><td>T1550.003</td></tr><tr><td>Create Account: Domain Account</td><td>T1136.002</td></tr></tbody></table></div>
+<p>Sources:</p>
+<ul><li><a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-sfu/dd1b47f9-580c-4c4e-8f34-4485b9728331" target="_blank" rel="noopener">MS-SFU 3.2.5.2.3, the RBCD access check</a></li><li><a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-sfu/ad98268b-f75b-42c3-b09b-959282770642" target="_blank" rel="noopener">MS-SFU 3.2.5.1.2, S4U2self and the forwardable flag</a></li><li><a href="https://support.microsoft.com/en-us/help/4577252" target="_blank" rel="noopener">Microsoft KB4577252, CVE-2020-16996 and NonForwardableDelegation</a></li><li><a href="https://learn.microsoft.com/en-us/windows/win32/adschema/r-user-account-restrictions" target="_blank" rel="noopener">Microsoft, User-Account-Restrictions property set</a></li><li><a href="https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4769" target="_blank" rel="noopener">Microsoft, event 4769 and Transited Services</a></li><li><a href="https://dirkjanm.io/abusing-forgotten-permissions-on-precreated-computer-objects-in-active-directory/" target="_blank" rel="noopener">Dirk-jan Mollema on pre-created computer object permissions</a></li><li><a href="https://synacktiv.com/en/publications/exploring-cross-domain-cross-forest-rbcd" target="_blank" rel="noopener">Synacktiv on cross-domain and cross-forest RBCD</a></li><li><a href="https://www.sprocketsecurity.com/blog/abusing-constrained-delegation-without-protocol-transition-against-spn-less-accounts" target="_blank" rel="noopener">Sprocket Security on SPN-less accounts</a></li><li><a href="https://swolfsec.github.io/2023-11-29-Detecting-Resource-Based-Constrained-Delegation/" target="_blank" rel="noopener">swolfsec on detecting RBCD abuse</a></li></ul>
+<section class="sources"><h2 id="sources">Sources</h2><ol><li><a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-sfu/dd1b47f9-580c-4c4e-8f34-4485b9728331" target="_blank" rel="noopener nofollow">MS-SFU 3.2.5.2.3, Using ServicesAllowedToReceiveForwardedTicketsFrom</a></li><li><a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-sfu/ad98268b-f75b-42c3-b09b-959282770642" target="_blank" rel="noopener nofollow">MS-SFU 3.2.5.1.2, KDC Replies with Service Ticket</a></li><li><a href="https://learn.microsoft.com/en-us/windows-server/security/kerberos/kerberos-constrained-delegation-overview" target="_blank" rel="noopener nofollow">Microsoft, Kerberos constrained delegation overview</a></li><li><a href="https://support.microsoft.com/en-us/help/4577252" target="_blank" rel="noopener nofollow">Microsoft KB4577252, Kerberos security feature bypass (CVE-2020-16996)</a></li><li><a href="https://learn.microsoft.com/en-us/windows/win32/adschema/a-msds-allowedtoactonbehalfofotheridentity" target="_blank" rel="noopener nofollow">Microsoft, AD schema, ms-DS-Allowed-To-Act-On-Behalf-Of-Other-Identity</a></li><li><a href="https://learn.microsoft.com/en-us/windows/win32/adschema/r-user-account-restrictions" target="_blank" rel="noopener nofollow">Microsoft, AD schema, User-Account-Restrictions property set</a></li><li><a href="https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4769" target="_blank" rel="noopener nofollow">Microsoft, event 4769</a></li><li><a href="https://learn.microsoft.com/en-us/windows-server/security/credentials-protection-and-management/protected-users-security-group" target="_blank" rel="noopener nofollow">Microsoft, Protected Users security group</a></li><li><a href="https://specterops.io/blog/2018/10/25/another-word-on-delegation/" target="_blank" rel="noopener nofollow">harmj0y, Another word on delegation</a></li><li><a href="https://dirkjanm.io/abusing-forgotten-permissions-on-precreated-computer-objects-in-active-directory/" target="_blank" rel="noopener nofollow">Dirk-jan Mollema, Abusing forgotten permissions on pre-created computer objects</a></li><li><a href="https://synacktiv.com/en/publications/exploring-cross-domain-cross-forest-rbcd" target="_blank" rel="noopener nofollow">Synacktiv, Exploring cross-domain and cross-forest RBCD</a></li><li><a href="https://www.sprocketsecurity.com/blog/abusing-constrained-delegation-without-protocol-transition-against-spn-less-accounts" target="_blank" rel="noopener nofollow">Sprocket Security, Abusing constrained delegation without protocol transition against SPN-less accounts</a></li><li><a href="https://swolfsec.github.io/2023-11-29-Detecting-Resource-Based-Constrained-Delegation/" target="_blank" rel="noopener nofollow">swolfsec, Detecting resource-based constrained delegation abuse</a></li></ol></section>
+<aside class="byline"><p><strong>Red Team Leaders Research</strong></p><p>We run AI-powered penetration tests and teach offensive security to more than 120,000 students. This analysis is built from the vendor advisories and primary research listed above. It is written for defenders and authorized testers.</p></aside>
+      </div>
+
+      <div class="wrap">
+<section class="post-cta"><h2>Train on this</h2><p>Red Team Leaders Academy turns the techniques in this analysis into hands-on labs. More than 120,000 students train with us.</p><ul class="course-cards"><li><a href="https://courses.redteamleaders.com/courses/bb112222-ef25-4aa3-9f92-226505b4258d"><span class="course-kind">Course</span><h3>Certified Active Directory PenTest (CADP)</h3><p>Explore vulnerabilities in an Active Directory infrastructure.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/998adff7-947b-479f-a375-40d9e86ff66e"><span class="course-kind">Course</span><h3>Purple Team - Active Directory and AzureAD v1</h3><p>Red teaming and blue teaming tactics for Active Directory and Azure AD.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/ff2bcfa3-a09f-4383-8b5b-336fe95d79d8"><span class="course-kind">Course</span><h3>BreachYard: Red Team Lab AD + Linux</h3><p>Active Directory and Linux attack chains for OSCP, OSEP, CRTP and CRTE preparation.</p><span class="card-cta">Open on the course platform</span></a></li></ul><a href="https://courses.redteamleaders.com/" class="btn btn-black btn-xl">Access all courses</a></section>
+<section class="related"><h2>More research</h2><ul class="cat-list"><li class="cat-item"><a href="/blog/mcp-tool-description-attack-surface/"><h3>MCP Tool Descriptions Are Code, and Consent Arrives Too Late</h3><p>Every MCP client calls tools/list on connect and drops the server&#x27;s tool descriptions straight into the model&#x27;s context. The protocol&#x27;s consent requirement fires before a tool is invoked. The injection fires before that, during the listing step, which means the one control the spec insists on never gets a chance to run. Three months of fresh CVEs show the same gap in the transport and OAuth layers.</p></a></li><li class="cat-item"><a href="/blog/nodejs-json-parse-cve-2026-143945/"><h3>Node.js CVE-2026-143945: A Use-After-Free Behind JSON.parse</h3><p>A malformed JSON document around ten thousand arrays deep makes V8&#x27;s parser release a handle block it is still using. The SyntaxError is thrown exactly as you would expect, the request is rejected, and the process carries on with corrupted heap state. Every Node.js 26 service that parses a request body is reachable without a login.</p></a></li><li class="cat-item"><a href="/blog/adcs-esc1-strong-certificate-binding/"><h3>ADCS ESC1 in 2026: What Strong Certificate Binding Actually Checks</h3><p>One flag on one certificate template lets any enrolled user name themselves Domain Admin in a certificate request. Microsoft spent three years rolling out a SID extension to stop exactly that, and the 2021-era Certipy command does now fail. The attack did not die, and the difference is worth understanding precisely.</p></a></li></ul></section>
+      </div>
+    </article>
+
+  </main>
+
+  <a href="https://courses.redteamleaders.com/" class="sticky-cta">Access courses</a>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a href="/" class="brand brand-footer" aria-label="Red Team Leaders home">
+          <img src="/assets/logo-full.png" alt="Red Team Leaders, Cybersecurity Training" width="240" height="80" class="footer-logo">
+        </a>
+        <p class="footer-note">AI-powered offensive security and education.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://courses.redteamleaders.com/">Access courses</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/academy/">Academy</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs subscription</a>
+        <a href="/#services">Services</a>
+        <a href="https://github.com/CyberSecurityUP">GitHub</a>
+        <a href="/return-policy.html">Refunds and Returns Policy</a>
+      </nav>
+    </div>
+    <div class="wrap footer-legal">
+      <p>&copy; <span id="year">2026</span> Red Team Leaders. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="/script.js?v=7" defer></script>
+</body>
+</html>

@@ -32,6 +32,13 @@ E = html.escape
 
 # ---------------------------------------------------------------- front matter
 
+def unquote_scalar(value):
+    """Drop the matching quote pair a YAML scalar needs when it contains a colon."""
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        return value[1:-1]
+    return value
+
+
 def parse_front_matter(text):
     """Read the key: value block between the opening and closing --- lines."""
     if not text.startswith("---"):
@@ -45,12 +52,12 @@ def parse_front_matter(text):
         if line.startswith("  - ") and key:
             meta.setdefault(key, [])
             if isinstance(meta[key], list):
-                meta[key].append(line[4:].strip())
+                meta[key].append(unquote_scalar(line[4:].strip()))
             continue
         if ":" not in line:
             continue
         key, value = line.split(":", 1)
-        key, value = key.strip(), value.strip()
+        key, value = key.strip(), unquote_scalar(value.strip())
         meta[key] = value if value else []
     return meta, body.strip()
 
