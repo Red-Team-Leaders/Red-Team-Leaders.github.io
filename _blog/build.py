@@ -315,7 +315,7 @@ def page(title, description, canonical, body, ld, extra_head=""):
 
 %s
 
-  <script src="/script.js?v=7" defer></script>
+  <script src="/script.js?v=8" defer></script>
 </body>
 </html>
 """ % (E(title), E(description), canonical, E(title), E(description), canonical, SITE,
@@ -602,7 +602,7 @@ def build_index(posts):
 
 
 def build_home_teaser(posts):
-    """Refresh the three newest posts inside the markers on the home page."""
+    """Refresh the six newest posts inside the markers on the home page."""
     path = os.path.join(ROOT, "index.html")
     source = open(path, encoding="utf-8").read()
     if "<!-- BLOG:START -->" not in source:
@@ -613,12 +613,41 @@ def build_home_teaser(posts):
         '<h2>%s</h2><p class="post-card-dek">%s</p>'
         '<span class="card-cta">Read the analysis</span></a></li>'
         % (p["slug"], E(p["category"]), p["date"], pretty_date(p["date"]), E(p["title"]), E(p["excerpt"]))
-        for p in posts[:3]
+        for p in posts[:6]
     )
     block = '<!-- BLOG:START -->\n        <ul class="post-list">%s\n        </ul>\n        <!-- BLOG:END -->' % cards
     source = re.sub(r"<!-- BLOG:START -->.*?<!-- BLOG:END -->", lambda m: block, source, flags=re.S)
     with open(path, "w", encoding="utf-8") as handle:
         handle.write(source)
+
+
+def build_page_teasers(posts):
+    """Link the newest posts from the catalog and academy pages.
+
+    A post that is only linked from /blog/ and the home page picks up very
+    little internal link equity. These two pages are the strongest on the
+    site after the home page, so every post gets a link from them.
+    """
+    items = "".join(
+        '\n          <li><a href="/blog/%s/"><span class="rl-date">%s</span>'
+        '<span class="rl-title">%s</span></a></li>'
+        % (p["slug"], pretty_date(p["date"]), E(p["title"]))
+        for p in posts[:8]
+    )
+    block = ('<!-- BLOG:START -->\n        <ul class="research-links">%s\n        </ul>\n'
+             '        <!-- BLOG:END -->' % items)
+    for name in ("catalog/index.html", "academy/index.html"):
+        path = os.path.join(ROOT, name)
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as handle:
+            source = handle.read()
+        if "<!-- BLOG:START -->" not in source:
+            continue
+        source = re.sub(r"<!-- BLOG:START -->.*?<!-- BLOG:END -->",
+                        lambda m: block, source, flags=re.S)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(source)
 
 
 def build_sitemap(posts):
@@ -685,6 +714,7 @@ def main():
         build_post(post, posts)
     build_index(posts)
     build_home_teaser(posts)
+    build_page_teasers(posts)
     build_sitemap(posts)
     build_llms(posts)
     print("built %d posts" % len(posts))

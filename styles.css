@@ -407,3 +407,15 @@ h1, h2, h3 { margin: 0; }
 .diagram .mermaid { display: flex; justify-content: center; min-width: 0; }
 .diagram .mermaid svg { max-width: 100%; height: auto; }
 .diagram .mermaid:not([data-processed]) { white-space: pre; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; color: var(--grey); justify-content: flex-start; }
+
+/* Latest research link list, on the catalog and academy pages */
+.research-links { list-style: none; margin: 32px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.research-links li { border-bottom: 1px solid var(--line); }
+.research-links a { display: flex; gap: 20px; align-items: baseline; padding: 16px 0; text-decoration: none; }
+.rl-date { flex: 0 0 110px; color: var(--grey); font-size: 0.82rem; letter-spacing: 0.02em; }
+.rl-title { font-weight: 700; font-variation-settings: var(--wide); letter-spacing: -0.01em; }
+.research-links a:hover .rl-title { text-decoration: underline; text-decoration-color: var(--red); text-underline-offset: 4px; }
+@media (max-width: 720px) {
+  .research-links a { flex-direction: column; gap: 4px; }
+  .rl-date { flex: none; }
+}
