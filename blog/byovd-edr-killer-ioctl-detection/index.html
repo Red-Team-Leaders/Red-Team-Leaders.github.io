@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BYOVD EDR Killers: IOCTL and Detection | Red Team Leaders</title>
+  <meta name="description" content="How BYOVD EDR killers work at the IOCTL level, why the vulnerable driver blocklist misses, and the four Windows events that catch the driver load.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://redteamleaders.com/blog/byovd-edr-killer-ioctl-detection/">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Red Team Leaders">
+  <meta property="og:title" content="BYOVD EDR Killers: IOCTL and Detection | Red Team Leaders">
+  <meta property="og:description" content="How BYOVD EDR killers work at the IOCTL level, why the vulnerable driver blocklist misses, and the four Windows events that catch the driver load.">
+  <meta property="og:url" content="https://redteamleaders.com/blog/byovd-edr-killer-ioctl-detection/">
+  <meta property="og:image" content="https://redteamleaders.com/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="BYOVD EDR Killers: IOCTL and Detection | Red Team Leaders">
+  <meta name="twitter:description" content="How BYOVD EDR killers work at the IOCTL level, why the vulnerable driver blocklist misses, and the four Windows events that catch the driver load.">
+  <meta name="twitter:image" content="https://redteamleaders.com/assets/og-image.png">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/assets/favicon.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=8">
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      securityLevel: 'strict',
+      theme: 'base',
+      themeVariables: {
+        darkMode: true,
+        background: '#0a0a0a',
+        primaryColor: '#141414',
+        primaryBorderColor: '#c81e26',
+        primaryTextColor: '#e4e4e4',
+        lineColor: '#6b6b6b',
+        secondaryColor: '#161616',
+        tertiaryColor: '#0e0e0e',
+        fontFamily: 'ui-sans-serif, system-ui, sans-serif',
+        fontSize: '15px'
+      }
+    });
+  </script>
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BlogPosting",
+   "@id": "https://redteamleaders.com/blog/byovd-edr-killer-ioctl-detection/#article",
+   "headline": "BYOVD EDR Killers: Decoding the IOCTL, and the Four Events That Catch It",
+   "description": "Every EDR killer does the same four things in the same order, and three of them are logged by default. The interesting part is the IOCTL, because decoding one tells you exactly what the driver was asked to do. Here is the anatomy, the driver list with CVEs, why the Microsoft blocklist keeps missing, and the detection that survives a renamed file.",
+   "datePublished": "2026-12-21",
+   "dateModified": "2026-12-21",
+   "inLanguage": "en",
+   "url": "https://redteamleaders.com/blog/byovd-edr-killer-ioctl-detection/",
+   "image": "https://redteamleaders.com/assets/og-image.png",
+   "articleSection": "Attack technique",
+   "keywords": "BYOVD, bring your own vulnerable driver, EDR killer, IOCTL decode, DeviceIoControl, vulnerable driver blocklist, HVCI, Sysmon event 6, event 7045, kernel callbacks, EDRSandblast, LOLDrivers",
+   "author": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/",
+    "logo": {
+     "@type": "ImageObject",
+     "url": "https://redteamleaders.com/assets/logo.png"
+    }
+   },
+   "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://redteamleaders.com/blog/byovd-edr-killer-ioctl-detection/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Home",
+     "item": "https://redteamleaders.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Blog",
+     "item": "https://redteamleaders.com/blog/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "BYOVD EDR Killers: Decoding the IOCTL, and the Four Events That Catch It",
+     "item": "https://redteamleaders.com/blog/byovd-edr-killer-ioctl-detection/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Which Windows event shows a vulnerable driver being loaded?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Four events cover it, and you want all four because each has a gap. System log event 7045 records a new service installation and includes the service type, so a kernel mode driver service is visible there. Sysmon event 6 records the driver load itself with ImageLoaded, Hashes, Signed, Signature and SignatureStatus, which is the richest single source. Security log event 4697 records service installation but requires the Audit Security System Extension subcategory to be enabled, which it is not by default. CodeIntegrity operational log events 3077 and 3076 record blocks and audit-mode blocks from the driver blocklist. The gap worth knowing: a tool that writes the service registry key directly rather than calling the service control manager may not generate 7045 at all, which is why Sysmon 6 and registry monitoring matter."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does enabling HVCI and the vulnerable driver blocklist stop BYOVD?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "It raises the cost substantially and does not close the class. The blocklist is on by default from the Windows 11 2022 update onward and is enforced when memory integrity, Smart App Control or S mode is active, with Windows Server 2016 excepted. Three limits matter in practice. It updates quarterly, so there is a window between a driver becoming known-abusable and the list catching up, and research has observed tooling adopting fresh proofs of concept within days. It does not block a driver that is already loaded until the machine reboots. And the version shipped in Windows is a subset of the full recommended block rules, which have to be deployed separately through App Control for Business. Around one in five samples in the LOLDrivers corpus still loaded with HVCI enabled as of November 2026."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Why do attackers use a signed driver instead of writing their own?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Because Windows requires kernel-mode drivers to be signed, and getting a malicious driver signed is expensive, traceable and revocable, as the POORTRY case showed when Microsoft revoked the WHQL signatures involved under advisory ADV220005. A driver that is already signed, already trusted and already contains an exploitable primitive solves the signing problem for free. The attacker is not exploiting Windows, they are exploiting a vendor's decision to ship a kernel driver that accepts a terminate-process request from any caller without checking who the caller is."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What is the difference between killing an EDR agent and blinding it?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Killing terminates the agent process, usually through a driver primitive that calls ZwTerminateProcess from kernel mode so that the agent's own self-protection cannot refuse. Blinding leaves the process running and removes the kernel notification callbacks the agent registered, so the agent sees no process creations, no thread creations and no image loads. EDRSandblast is the reference implementation of the second approach and it restores the callbacks when it exits, which means a health check afterwards reports a healthy agent that saw nothing. Detection built on noticing a stopped service catches the first and misses the second entirely."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Red Team Leaders home">
+        <img src="/assets/logo-mark.png" alt="" width="40" height="40" class="brand-mark">
+        <span class="brand-name">Red Team Leaders</span>
+      </a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <a href="/#courses">Courses</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/#services">Services</a>
+        <a href="/#contact">Contact</a>
+        <a href="https://courses.redteamleaders.com/" class="nav-cta">Access courses</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <div class="wrap post-head">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a> <span>/</span> <a href="/blog/">Blog</a> <span>/</span> <span>Attack technique</span>
+        </nav>
+        <p class="post-meta"><span class="post-cat">Attack technique</span><time datetime="2026-12-21">December 21, 2026</time><span>12 min read</span></p>
+        <h1 class="post-title">BYOVD EDR Killers: Decoding the IOCTL, and the Four Events That Catch It</h1>
+        <p class="post-dek">A signed driver, a service entry, a <code>DeviceIoControl</code> call and a kernel <code>ZwTerminateProcess</code>. The signature is not the file name, which changes, and not the hash, which changes. It is the shape of a kernel service appearing on a workstation that has never needed one.</p>
+      </div>
+
+      <div class="wrap post-body">
+<aside class="takeaways" aria-labelledby="takeaways-title"><h2 id="takeaways-title">Key takeaways</h2><ul><li>The chain is always the same four steps: write the driver somewhere the account can reach, register it as a kernel service, load it, then send an IOCTL that asks the driver to do something privileged on the attacker&#x27;s behalf. Steps two and three are logged by default on every Windows host.</li><li>Decoding the IOCTL tells you the intent. In the DeadLock case Talos documented, 0x800024b4 decodes to device type 0x8000, FILE_ANY_ACCESS, METHOD_BUFFERED, function code 0x92D, and the Baidu driver interprets 0x92D as terminate process, calling ZwTerminateProcess with a PID the user-mode loader supplied. The driver performs no caller permission check, which is the whole vulnerability.</li><li>Do not build detections on file names. A signed driver&#x27;s hash can be changed without breaking its signature, and operators rename drivers freely, so match on hash first and signer second. The behavioural anchor that survives both is a kernel-mode service appearing on a host that has no reason to install one.</li><li>The Microsoft vulnerable driver blocklist is on by default since the Windows 11 2022 update but is updated quarterly, does not unload a driver that is already running until reboot, and is a subset of the full list. Around one in five LOLDrivers samples still loaded with HVCI enabled as of November 2026.</li><li>EDRSandblast restores the kernel callbacks it removed when it finishes, so an agent health check run afterwards reports healthy. Detections that depend on noticing a dead agent miss the entire class of tooling that blinds rather than kills.</li></ul></aside>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#the-deadlock-chain-step-by-step">The DeadLock chain, step by step</a></li><li><a href="#the-driver-inventory-with-cves">The driver inventory, with CVEs</a></li><li><a href="#killing-versus-blinding">Killing versus blinding</a></li><li><a href="#detection-that-survives-a-rename">Detection that survives a rename</a></li><li><a href="#why-the-blocklist-keeps-missing">Why the blocklist keeps missing</a></li><li><a href="#the-checklist-in-order">The checklist, in order</a></li></ol></nav>
+<p>Every bring-your-own-vulnerable-driver attack does the same four things in the same order. Write a signed driver to disk. Register it as a kernel service. Load it. Send it an IOCTL that asks it to do something privileged. The variation across campaigns is which driver and which IOCTL, not the shape.</p>
+<p>Three of those four steps generate Windows events by default. That is the useful fact underneath an attack class that has a reputation for being undetectable, and it is why detection teams who write rules for the driver load rather than for the dead agent catch this reliably.</p>
+<p>What follows is the anatomy at the level of the IOCTL, because decoding one of those 32-bit values tells you precisely what the driver was asked for, and that is the difference between an alert that says &quot;a driver was loaded&quot; and an alert that says &quot;a driver was asked to terminate a process&quot;.</p>
+<h2 id="the-deadlock-chain-step-by-step">The DeadLock chain, step by step</h2>
+<p>Cisco Talos documented a clean example in a DeadLock ransomware intrusion, and it is worth using as the reference because every element is named.</p>
+<p>The loader was called <code>EDRGay.exe</code>. The driver it carried was <code>BdApiUtil.sys</code>, a legitimate Baidu Antivirus driver, dropped under the name <code>DriverGay.sys</code>. The vulnerability in that driver is CVE-2024-51324, classed as improper privilege management. Both files went into the victim&#x27;s <code>Videos</code> folder, which is a user-writable path and not a location any legitimate driver install would ever use.</p>
+<p>The loader opens the driver&#x27;s device with <code>CreateFile</code> against <code>\\.\BdApiUtil</code>, then calls <code>DeviceIoControl</code> with control code <code>0x800024b4</code> and a target process ID.</p>
+<p>That control code is the interesting part. Windows IOCTL values are not arbitrary, they are packed fields, and <code>CTL_CODE</code> builds them as follows:</p>
+<figure class="code"><span class="code-lang">c</span><pre><code>#define CTL_CODE(DeviceType, Function, Method, Access) ( \
+    ((DeviceType) &lt;&lt; 16) | ((Access) &lt;&lt; 14) | ((Function) &lt;&lt; 2) | (Method) )</code></pre></figure>
+<p>Unpacking <code>0x800024b4</code> with that layout:</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Bits</th><th>Value</th><th>Meaning</th></tr></thead><tbody><tr><td>Device type</td><td>31 to 16</td><td><code>0x8000</code></td><td>Vendor-defined range, above <code>FILE_DEVICE_*</code></td></tr><tr><td>Access</td><td>15 to 14</td><td><code>0x0</code></td><td><code>FILE_ANY_ACCESS</code></td></tr><tr><td>Function</td><td>13 to 2</td><td><code>0x92D</code></td><td>Vendor-defined function code</td></tr><tr><td>Method</td><td>1 to 0</td><td><code>0x0</code></td><td><code>METHOD_BUFFERED</code></td></tr></tbody></table></div>
+<p>The Baidu driver decodes function <code>0x92D</code> as a terminate-process command and calls <code>ZwTerminateProcess</code> on the PID the user-mode caller supplied. It does not check whether that caller had any right to kill that process. A protected antivirus process that would refuse an <code>OpenProcess</code> from user mode has no defence against a kernel-mode termination performed on behalf of an unprivileged request.</p>
+<p>Two details in that table are load-bearing for detection work. <code>FILE_ANY_ACCESS</code> means the driver does not require the caller to have opened the device with write access, which lowers the bar for reaching it. <code>METHOD_BUFFERED</code> means the input is copied into a system buffer, so the PID arrives as a simple value in a well-defined place, which is why these primitives are trivially reusable by any loader once the control code is known.</p>
+<p>The rest of the DeadLock intrusion is ordinary and still worth recording, because it is the context in which the driver load appears. Initial access was valid accounts, with network presence five days before encryption. RDP was enabled by writing <code>fDenyTSConnections</code> to 0 under <code>HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server</code>, and TCP 3389 was opened with a <code>netsh advfirewall</code> rule. AnyDesk was installed with <code>--silent --update-disabled</code> about a day before encryption. Defender was tampered with through <code>SystemSettingsAdminFlows.exe</code>, setting <code>SpynetReporting</code> to 0 and <code>SubmitSamplesConsent</code> to 0. Only then did the loader run.</p>
+<figure class="diagram"><div class="mermaid">flowchart TD
+  A[Valid account, RDP enabled, AnyDesk installed] --&gt; B[Driver written to user-writable path]
+  B --&gt; C[Kernel service registered]
+  C --&gt; D[Driver loaded]
+  D --&gt; E[CreateFile on device object]
+  E --&gt; F[DeviceIoControl with terminate IOCTL]
+  F --&gt; G[Kernel ZwTerminateProcess on EDR PID]
+  G --&gt; H[Shadow copies deleted, encryption]</div></figure>
+<h2 id="the-driver-inventory-with-cves">The driver inventory, with CVEs</h2>
+<p>The same handful of primitives keeps resurfacing under new file names. Published research names these:</p>
+<div class="table-wrap"><table><thead><tr><th>Driver</th><th>Vendor</th><th>CVE</th><th>Notes</th></tr></thead><tbody><tr><td><code>BdApiUtil.sys</code></td><td>Baidu</td><td>CVE-2024-51324</td><td>Terminate-process IOCTL, used by DeadLock as <code>DriverGay.sys</code></td></tr><tr><td><code>RTCore64.sys</code></td><td>MSI Afterburner</td><td>CVE-2019-16098</td><td>Arbitrary read and write, used by BlackByte from 2022</td></tr><tr><td><code>gdrv.sys</code></td><td>GIGABYTE</td><td>CVE-2018-19320</td><td>Long-lived primitive, still in circulation</td></tr><tr><td><code>DBUtil_2_3.sys</code></td><td>Dell</td><td>CVE-2021-21551</td><td>Also reported as <code>dbutildrv2.sys</code>; the filename varies by campaign</td></tr><tr><td><code>Gamedriverx64.sys</code></td><td>Tower of Fantasy</td><td>CVE-2025-61155</td><td>Used in a December 2025 DragonForce campaign</td></tr><tr><td><code>wsftprm.sys</code></td><td>Topaz Antifraud</td><td>CVE-2023-52271</td><td>Same campaign</td></tr><tr><td><code>K7RKScan.sys</code></td><td>K7 Security</td><td>CVE-2025-1055</td><td>Same campaign</td></tr><tr><td><code>HWAuidoOs2Ec.sys</code></td><td>Huawei audio</td><td>None at time of use</td><td>Operators named the tool &quot;Havoc Process Terminator&quot;</td></tr><tr><td><code>mhyprot2.sys</code></td><td>miHoYo</td><td>None published</td><td>Anti-cheat driver, process termination</td></tr><tr><td><code>ene.sys</code></td><td>ENE Technology</td><td>None published</td><td>Memory access primitive</td></tr></tbody></table></div>
+<p>Two observations from that list. The Huawei entry had no CVE when it was used, which means a blocklist keyed on known-vulnerable drivers had nothing to key on. And the Dell driver appears under two different file names in two different research writeups, which is the clearest possible argument against file-name detection.</p>
+<p>The purpose-built end of the market is worth naming too. POORTRY was a signed kernel driver with a process-kill IOCTL whose WHQL signatures Microsoft revoked under advisory ADV220005, paired with the STONESTOP loader. EDRKillShifter is RansomHub&#x27;s tooling. Qilin has used <code>rwdrv.sys</code> alongside <code>hlpdrv.sys</code>, which Akira has also been observed with. GentleKiller, per ESET, cycles at least eight drivers, two of them rootkits.</p>
+<h2 id="killing-versus-blinding">Killing versus blinding</h2>
+<p>The DeadLock example kills. The more careful end of the tooling does not.</p>
+<p>EDR agents register kernel notification callbacks to see what happens on the host: <code>PsSetCreateProcessNotifyRoutine</code> for process creation, <code>PsSetCreateThreadNotifyRoutine</code> for threads, <code>PsSetLoadImageNotifyRoutine</code> for image loads, and <code>ObRegisterCallbacks</code> for handle operations against processes and threads. Those registrations live in kernel structures, including the <code>PspCreateProcessNotifyRoutine</code> array, and a driver with an arbitrary kernel write primitive can walk to them and null the entries.</p>
+<p>An agent whose callbacks have been removed is still running. Its service is up, its process is alive, it answers a health check. It simply receives no events. Tooling in this category also disables the ETW Threat Intelligence provider, which removes a second telemetry source that EDRs rely on for in-memory activity.</p>
+<p>The detail that defeats most detection logic: EDRSandblast restores the callbacks it removed when it finishes. An operator blinds the agent, does the work, unblinds it and leaves. A health check run after the fact reports healthy, the agent&#x27;s own telemetry has a hole in it that the agent cannot see, and nothing in the agent console looks wrong.</p>
+<p>This is why &quot;alert when the EDR service stops&quot; is a necessary rule and nowhere near a sufficient one. It catches the loud half of the class.</p>
+<h2 id="detection-that-survives-a-rename">Detection that survives a rename</h2>
+<p>The driver file name changes. The hash changes, because a signed driver&#x27;s hash can be altered without invalidating its signature. What does not change is that a kernel-mode service got registered on a host that had no reason to register one.</p>
+<p><strong>System log event 7045</strong> is the primary anchor. It records a new service installation and carries the service type, so a kernel mode driver service stands out from an ordinary user-mode service. On a workstation fleet this event is rare and its legitimate sources are a short list: the OS installer, your management agent, the EDR itself, and hardware driver installs. Everything else is worth a look. Some research calls this the single detection window because it fires before the kill sequence, and that timing is the reason it is worth alerting on rather than merely logging.</p>
+<p>The gap: a tool that writes the service registry key directly rather than going through the service control manager may not generate 7045. Which is why you also want the next two.</p>
+<p><strong>Sysmon event 6</strong>, driver load, is the richest source. It carries <code>ImageLoaded</code>, <code>Hashes</code>, <code>Signed</code>, <code>Signature</code> and <code>SignatureStatus</code>. Any <code>SignatureStatus</code> other than <code>Valid</code> warrants investigation on its own. Two configuration notes that catch people out: event 6 only includes the hash types listed in the <code>HashAlgorithms</code> setting of your Sysmon config, so SHA256 has to be explicitly included or your LOLDrivers join will not work, and driver loads are one of the few Sysmon events worth collecting without exclusion filters because the baseline volume is genuinely low.</p>
+<p><strong>Sysmon event 13</strong> catches the registry write that 7045 can miss. The value to watch is <code>ImagePath</code> under <code>HKLM\SYSTEM\CurrentControlSet\Services\&lt;name&gt;\</code>, where a kernel service points at its <code>.sys</code> file.</p>
+<figure class="code"><span class="code-lang">yaml</span><pre><code>title: BYOVD kernel driver installation via service registry
+status: experimental
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains: &#x27;\CurrentControlSet\Services\&#x27;
+    TargetObject|endswith: &#x27;\ImagePath&#x27;
+    Details|endswith: &#x27;.sys&#x27;
+  filter_legit:
+    Image|endswith:
+      - &#x27;\drvinst.exe&#x27;
+      - &#x27;\services.exe&#x27;
+      - &#x27;\msiexec.exe&#x27;
+  filter_path:
+    Image|contains: &#x27;\Program Files\&#x27;
+  condition: selection and not 1 of filter_*
+level: high</code></pre></figure>
+<p><strong>Security log event 4697</strong> is the Security-channel equivalent of 7045 and needs the Audit Security System Extension subcategory enabled, which is off by default. If you turn it on, report on driver service types <code>0x1</code>, <code>0x2</code> and <code>0x8</code>. Do not filter on start type: EDRSandblast installs its driver with Automatic start, which is type 2, so a rule that only looks at boot and system start types will miss it. Pair 4697 with event 4624 to pull the logon ID and get an account on the activity.</p>
+<p><strong>Security event 4703</strong> adds a different angle: a process enabling <code>SeLoadDriverPrivilege</code> outside of an installer context is a narrow and informative signal.</p>
+<p><strong>CodeIntegrity operational log</strong> rounds it out. Event 3077 is a block, 3076 is an audit-mode block, and 3099 confirms the blocklist policy is applied on the host, which is a compliance check rather than an attack signal. Running the full block rules in audit mode and reviewing 3076 is the right way to discover which legitimate drivers in your estate the full list would break, before it breaks them.</p>
+<p>For Defender for Endpoint estates, the equivalent telemetry lives in <code>DeviceEvents</code> with <code>ActionType</code> of <code>DriverLoad</code>, plus <code>AsrVulnerableSignedDriverBlocked</code> and <code>AsrVulnerableSignedDriverAudited</code> from the ASR rule, and <code>TamperingAttempt</code>. Note that <code>DeviceEvents</code> requires Plan 2 and that SHA256 is usually not populated there, so the LOLDrivers join has to run on SHA1.</p>
+<figure class="code"><pre><code>// Kernel driver service installed from a user-writable path
+DeviceEvents
+| where Timestamp &gt; ago(30d)
+| where ActionType == &quot;ServiceInstalled&quot;
+| where FileName endswith &quot;.sys&quot;
+| where InitiatingProcessFileName !in~ (&quot;services.exe&quot;,&quot;svchost.exe&quot;,&quot;drvinst.exe&quot;,&quot;setuphost.exe&quot;)
+| where FolderPath has_any (@&quot;\users\&quot;, @&quot;\appdata\&quot;, @&quot;\temp\&quot;, @&quot;\programdata\&quot;)
+| project Timestamp, DeviceName, FileName, FolderPath, InitiatingProcessFileName, InitiatingProcessAccountName</code></pre></figure>
+<p>The correlation that produces the highest-confidence alert in the whole class joins a driver service installation to a tampering event on the same host inside a short window:</p>
+<figure class="code"><pre><code>// Driver service install followed by a tampering attempt within 10 minutes
+let drivers = DeviceEvents
+    | where ActionType == &quot;ServiceInstalled&quot; and FileName endswith &quot;.sys&quot;
+    | project DeviceId, DriverTime = Timestamp, FileName, FolderPath;
+let tamper = DeviceEvents
+    | where ActionType == &quot;TamperingAttempt&quot;
+    | project DeviceId, TamperTime = Timestamp, AdditionalFields;
+drivers
+| join kind=inner tamper on DeviceId
+| where TamperTime between (DriverTime .. (DriverTime + 10m))
+| project DeviceId, DriverTime, FileName, FolderPath, TamperTime, AdditionalFields</code></pre></figure>
+<p>For command-line visibility, the <code>sc.exe</code> invocation that registers a kernel service is distinctive:</p>
+<figure class="code"><pre><code># Splunk style
+index=endpoint process_name=sc.exe
+| search process=&quot;*type*&quot; AND process=&quot;*kernel*&quot;
+| stats count by dest, user, parent_process, process</code></pre></figure>
+<p>YARA has a place for the known drivers, keyed on the device name string rather than the file name:</p>
+<figure class="code"><pre><code>rule BYOVD_RTCore64_Device
+{
+    strings:
+        $dev = &quot;\\Device\\RTCore64&quot; ascii wide
+        $pdb = &quot;RTCore64.pdb&quot; ascii
+    condition:
+        uint16(0) == 0x5A4D and any of them
+}</code></pre></figure>
+<p>MITRE ATT&amp;CK mapping for the chain: T1068 for exploitation for privilege escalation, T1543.003 for the Windows service creation, T1562.001 for impairing defences, and T1211 for exploitation for defence evasion, which is the mapping Talos used for the driver abuse itself.</p>
+<h2 id="why-the-blocklist-keeps-missing">Why the blocklist keeps missing</h2>
+<p>The Microsoft vulnerable driver blocklist is real protection and it is not a boundary. Four limits, each of which has been observed being exercised:</p>
+<p>It is updated quarterly and ships with monthly Windows updates. Research has observed tooling adopting newly published proofs of concept within days, which means there is a structural window between a driver becoming abusable and the list naming it. The Huawei audio driver in the DragonForce campaign had no CVE at the time of use, so there was no window to close.</p>
+<p>It does not unload a driver that is already running. A driver the policy would block keeps running until the machine reboots, which makes &quot;deploy the blocklist&quot; and &quot;reboot the fleet&quot; the same task rather than two tasks.</p>
+<p>The version in Windows is a subset. The full recommended block rules have to be deployed separately through App Control for Business, in audit mode first, and reviewed via CodeIntegrity 3076 before enforcement.</p>
+<p>And the measured gap is not small. Around one in five samples in the LOLDrivers corpus still loaded with HVCI enabled as of November 2026.</p>
+<p>Enable it anyway, with memory integrity on where hardware allows, deploy the full rules through App Control after an audit pass, and treat the whole thing as attrition rather than as a wall.</p>
+<h2 id="the-checklist-in-order">The checklist, in order</h2>
+<ol><li><strong>Enable and verify the vulnerable driver blocklist</strong>, confirming via CodeIntegrity event 3099 that the policy is actually applied rather than merely configured.</li><li><strong>Enable memory integrity (HVCI)</strong> where hardware supports it, and record where it does not, because that list is your residual exposure.</li><li><strong>Deploy the full recommended block rules through App Control for Business in audit mode</strong>, review 3076 for a fortnight, then enforce.</li><li><strong>Reboot after deploying.</strong> This is the step that gets skipped, and without it an already-loaded driver is untouched.</li><li><strong>Collect Sysmon event 6 with SHA256 in <code>HashAlgorithms</code></strong>, and do not filter driver loads aggressively.</li><li><strong>Alert on 7045 for kernel mode service types</strong> with an allowlist of your legitimate installers, not a blocklist of known-bad names.</li><li><strong>Monitor <code>ImagePath</code> writes under the Services key</strong> via Sysmon 13, to cover the case where the service control manager is bypassed.</li><li><strong>Enable Audit Security System Extension</strong> for 4697, and do not filter on start type.</li><li><strong>Join driver loads to LOLDrivers on hash, then on signer.</strong> File name last, if at all.</li><li><strong>Alert on EDR service stop and on agent telemetry going quiet without the service stopping.</strong> The second rule is the one that catches blinding, and almost nobody has it.</li><li><strong>Restrict who can load drivers.</strong> <code>SeLoadDriverPrivilege</code> on a workstation belongs to administrators and installers, and the audit trail for it should be short enough to read.</li></ol>
+<p>The underlying asymmetry has not changed in a decade. A signed driver is an executable the kernel trusts because a vendor&#x27;s certificate said so, and no certificate authority verifies that a driver validates its callers. Until a kernel driver is required to prove that it checks who is talking to it, the blocklist is a catalogue of mistakes already made, and the detection that matters is the one that notices a kernel service arriving on a machine that never needed one.</p>
+<p>For the adjacent technique where an operator gets protection rather than removing it, see <a href="/blog/ppl-abuse-edr-tampering-service-registry/">Protected Process Light is a registry value</a>. For the kernel bug classes that make these primitives possible in the first place, the <a href="/blog/linux-kernel-cves-2026-joas-antonio-dos-santos/">thirteen Linux kernel CVEs writeup</a> covers the same reasoning on the other operating system.</p>
+<section class="sources"><h2 id="sources">Sources</h2><ol><li><a href="https://blog.talosintelligence.com/byovd-loader-deadlock-ransomware/" target="_blank" rel="noopener nofollow">Cisco Talos, New BYOVD loader behind DeadLock ransomware attack</a></li><li><a href="https://www.sentinelone.com/blog/bring-your-own-vulnerable-driver-what-detection-teams-should-actually-hunt/" target="_blank" rel="noopener nofollow">SentinelOne, Bring your own vulnerable driver, what detection teams should actually hunt</a></li><li><a href="https://www.prophetsecurity.ai/blog/byovd-detection" target="_blank" rel="noopener nofollow">Prophet Security, BYOVD detection, how to hunt vulnerable drivers used to disable EDR</a></li><li><a href="https://www.vectra.ai/blog/a-valid-microsoft-signature-does-not-mean-a-driver-is-safe" target="_blank" rel="noopener nofollow">Vectra AI, A valid Microsoft signature does not mean a driver is safe</a></li><li><a href="https://threathive.ai/blog/detecting-byovd-attacks-kill-edr-agents-disable-kernel-callbacks/" target="_blank" rel="noopener nofollow">ThreatHive, Detecting BYOVD attacks that kill EDR agents and disable kernel callbacks</a></li><li><a href="https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/design/microsoft-recommended-driver-block-rules" target="_blank" rel="noopener nofollow">Microsoft, Recommended driver block rules</a></li><li><a href="https://www.loldrivers.io/" target="_blank" rel="noopener nofollow">LOLDrivers project</a></li></ol></section>
+<aside class="byline"><p><strong>Red Team Leaders Research</strong></p><p>We run AI-powered penetration tests and teach offensive security to more than 120,000 students. This analysis is built from the vendor advisories and primary research listed above. It is written for defenders and authorized testers.</p></aside>
+      </div>
+
+      <div class="wrap">
+<section class="post-cta"><h2>Train on this</h2><p>Red Team Leaders Academy turns the techniques in this analysis into hands-on labs. More than 120,000 students train with us.</p><ul class="course-cards"><li><a href="https://courses.redteamleaders.com/courses/ee129af3-691b-4149-bcb1-a4b889d63054"><span class="course-kind">Course</span><h3>EDR Internals for Evasion</h3><p>Understanding EDR architecture and learning evasion techniques.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/ba24b200-1dec-4005-a851-a1dda1703344"><span class="course-kind">Course</span><h3>Windows Drivers and Kernel Exploitation Professional</h3><p>BYOVD attacks, Windows kernel exploitation, driver reverse engineering, and advanced red team techniques.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/3e9e0212-81dc-49ed-9233-ec9ca894fc6a"><span class="course-kind">Course</span><h3>AV/EDR Evasion Practical Techniques</h3><p>Advanced techniques to bypass modern Antivirus and EDR solutions through real-world offensive development strategies.</p><span class="card-cta">Open on the course platform</span></a></li></ul><a href="https://courses.redteamleaders.com/" class="btn btn-black btn-xl">Access all courses</a></section>
+<section class="related"><h2>More research</h2><ul class="cat-list"><li class="cat-item"><a href="/blog/agentic-exploitation-detection-logs/"><h3>Detecting Agent-Run Exploitation: What 15 Old CVEs Entering KEV at Once Actually Tells You</h3><p>On December 16 CISA added 22 entries to KEV and 15 of them were tied to campaigns run by autonomous agent frameworks. The list is the interesting artifact, because it is a profile of what an offensive harness actually picks. There is no reliable signature for &quot;an AI did this&quot;, but the target selection and the ordering are both detectable, and that is a better place to build.</p></a></li><li class="cat-item"><a href="/blog/barracuda-esg-cve-2026-151754/"><h3>Barracuda ESG CVE-2026-151754: Hunting a Pre-Auth Command Injection That Deletes Its Own Logs</h3><p>Barracuda patched an unauthenticated OS command injection in the Email Security Gateway on December 16 and CISA added it to KEV the next day. The attackers took root, planted persistent files and removed log entries, which means the appliance&#x27;s own logs are the least reliable place to look. Here is what to check instead, and why the firmware version number does not tell you whether you are patched.</p></a></li><li class="cat-item"><a href="/blog/sonicwall-sma1000-cve-2026-152654/"><h3>SonicWall SMA 1000 CVE-2026-152654: An Auth Bypass With No Published Root Cause, and What to Check Anyway</h3><p>SonicWall published SNWLID-2026-0024 on December 17 for a 9.8 authentication bypass in the SMA 1000 management console REST API. The advisory names a CWE class and no mechanism, says exploitation attempts are suspected and unconfirmed, and points at SSH. That last detail is the one that decides how far this goes, and it is also the one that tells you what to hunt.</p></a></li></ul></section>
+      </div>
+    </article>
+
+  </main>
+
+  <a href="https://courses.redteamleaders.com/" class="sticky-cta">Access courses</a>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a href="/" class="brand brand-footer" aria-label="Red Team Leaders home">
+          <img src="/assets/logo-full.png" alt="Red Team Leaders, Cybersecurity Training" width="240" height="80" class="footer-logo">
+        </a>
+        <p class="footer-note">AI-powered offensive security and education.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://courses.redteamleaders.com/">Access courses</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/academy/">Academy</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs subscription</a>
+        <a href="/#services">Services</a>
+        <a href="https://github.com/CyberSecurityUP">GitHub</a>
+        <a href="/return-policy.html">Refunds and Returns Policy</a>
+      </nav>
+    </div>
+    <div class="wrap footer-legal">
+      <p>&copy; <span id="year">2026</span> Red Team Leaders. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="/script.js?v=8" defer></script>
+</body>
+</html>
