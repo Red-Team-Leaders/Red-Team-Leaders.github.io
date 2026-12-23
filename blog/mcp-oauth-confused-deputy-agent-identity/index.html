@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MCP OAuth Confused Deputy Attacks | Red Team Leaders</title>
+  <meta name="description" content="MCP gateways keep failing to bind authorisation to a principal. The four recurring patterns, the December CVEs that show each one, and what to log.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://redteamleaders.com/blog/mcp-oauth-confused-deputy-agent-identity/">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Red Team Leaders">
+  <meta property="og:title" content="MCP OAuth Confused Deputy Attacks | Red Team Leaders">
+  <meta property="og:description" content="MCP gateways keep failing to bind authorisation to a principal. The four recurring patterns, the December CVEs that show each one, and what to log.">
+  <meta property="og:url" content="https://redteamleaders.com/blog/mcp-oauth-confused-deputy-agent-identity/">
+  <meta property="og:image" content="https://redteamleaders.com/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MCP OAuth Confused Deputy Attacks | Red Team Leaders">
+  <meta name="twitter:description" content="MCP gateways keep failing to bind authorisation to a principal. The four recurring patterns, the December CVEs that show each one, and what to log.">
+  <meta name="twitter:image" content="https://redteamleaders.com/assets/og-image.png">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/assets/favicon.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=8">
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      securityLevel: 'strict',
+      theme: 'base',
+      themeVariables: {
+        darkMode: true,
+        background: '#0a0a0a',
+        primaryColor: '#141414',
+        primaryBorderColor: '#c81e26',
+        primaryTextColor: '#e4e4e4',
+        lineColor: '#6b6b6b',
+        secondaryColor: '#161616',
+        tertiaryColor: '#0e0e0e',
+        fontFamily: 'ui-sans-serif, system-ui, sans-serif',
+        fontSize: '15px'
+      }
+    });
+  </script>
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BlogPosting",
+   "@id": "https://redteamleaders.com/blog/mcp-oauth-confused-deputy-agent-identity/#article",
+   "headline": "Confused Deputies in MCP: When the Agent's Authorisation Is Not Bound to Anyone",
+   "description": "December produced a run of MCP platform CVEs that are not prompt injection and not tool poisoning. They are authorisation bugs: an OAuth callback that stores the upstream token for whoever started the flow rather than whoever finished it, a gateway that treats a self-chosen username as proof of being unauthenticated, an approval that outlives the configuration it was granted for. Four patterns, one root cause, and a logging gap that makes all of them hard to see.",
+   "datePublished": "2026-12-23",
+   "dateModified": "2026-12-23",
+   "inLanguage": "en",
+   "url": "https://redteamleaders.com/blog/mcp-oauth-confused-deputy-agent-identity/",
+   "image": "https://redteamleaders.com/assets/og-image.png",
+   "articleSection": "AI offensive security",
+   "keywords": "MCP security, confused deputy, CVE-2026-145653, CVE-2026-145654, CVE-2026-137932, Obot, MCP Gateway, OAuth callback binding, agent authorisation, MCP server access control, tool approval binding",
+   "author": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/",
+    "logo": {
+     "@type": "ImageObject",
+     "url": "https://redteamleaders.com/assets/logo.png"
+    }
+   },
+   "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://redteamleaders.com/blog/mcp-oauth-confused-deputy-agent-identity/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Home",
+     "item": "https://redteamleaders.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Blog",
+     "item": "https://redteamleaders.com/blog/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Confused Deputies in MCP: When the Agent's Authorisation Is Not Bound to Anyone",
+     "item": "https://redteamleaders.com/blog/mcp-oauth-confused-deputy-agent-identity/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "What is a confused deputy in the context of MCP?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "A confused deputy is a component with more authority than its caller that can be induced to use that authority on the caller's behalf. In MCP deployments the deputy is normally the gateway or the agent runtime, because it holds upstream OAuth tokens, API keys and static headers for third-party services that the end user does not hold directly. The attack is not to steal the token, it is to get the gateway to use it for a request the attacker chose. Obot CVE-2026-145653 is the clean example: the attacker never sees the upstream token, but after the mis-bound callback the gateway will happily make upstream calls with the victim's token in response to the attacker's tool calls. That distinction matters for detection, because nothing leaves the gateway that looks like credential theft."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How do we test an MCP gateway for these issues?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Treat it as a multi-tenant web application, because that is what it is. Create two accounts in the gateway. For each flow that produces a long-lived grant, start it as account A and complete it as account B, then check which account holds the resulting credential. For every access control the gateway advertises, find the field it keys on, and ask whether the subject of the decision can write that field: usernames, display names, workspace identifiers, tool profile names, and any header the gateway forwards. Then send the gateway inputs its parsers cannot resolve, such as API paths with no extractable resource identifier, and observe whether the allowlist denies or skips. Those three tests cover the four patterns in this article and need no model in the loop."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is prompt injection less important than these authorisation bugs?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "They are different risks with different controls, and the December advisory data suggests the authorisation bugs are currently the ones producing critical severities. In the public MCP advisory corpus, prompt injection and tool poisoning account for a small minority of records, while authorisation, SSRF and injection classes dominate. That is partly a reporting artifact, since authorisation bugs map onto CVE workflows cleanly and prompt injection often does not. The practical reading is that prompt injection is the risk that needs new controls and new thinking, while the authorisation bugs are the risk you can fix this quarter with methodology you already have. Do not let the novelty of the first crowd out the tractability of the second."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does patching an MCP gateway undo the damage?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No, and this is consistent across all four patterns. A mis-bound OAuth link persists as a stored grant after the code is fixed, so the attacker's account keeps the victim's upstream token until someone revokes it at the provider. An account renamed to bypass an access check keeps whatever it learned, including internal server identifiers. An approval that outlived its configuration stays approved. Every remediation here has two halves: upgrade, then enumerate and revoke the state the bug created. Obot's own guidance is to review recent account-to-upstream connections for a mismatch between the initiator and the granting account, revoke affected grants at the upstream provider, and re-establish them on the fixed version."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Red Team Leaders home">
+        <img src="/assets/logo-mark.png" alt="" width="40" height="40" class="brand-mark">
+        <span class="brand-name">Red Team Leaders</span>
+      </a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <a href="/#courses">Courses</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/#services">Services</a>
+        <a href="/#contact">Contact</a>
+        <a href="https://courses.redteamleaders.com/" class="nav-cta">Access courses</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <div class="wrap post-head">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a> <span>/</span> <a href="/blog/">Blog</a> <span>/</span> <span>AI offensive security</span>
+        </nav>
+        <p class="post-meta"><span class="post-cat">AI offensive security</span><time datetime="2026-12-23">December 23, 2026</time><span>11 min read</span></p>
+        <h1 class="post-title">Confused Deputies in MCP: When the Agent&#x27;s Authorisation Is Not Bound to Anyone</h1>
+        <p class="post-dek">Prompt injection gets the attention because it is novel. The bugs that actually handed over upstream tokens this month were ordinary authorisation failures in the plumbing between an agent, a gateway and a third-party API.</p>
+      </div>
+
+      <div class="wrap post-body">
+<aside class="takeaways" aria-labelledby="takeaways-title"><h2 id="takeaways-title">Key takeaways</h2><ul><li>The highest-impact MCP bugs of December are not model-layer attacks. They are authorisation failures in gateways and agent runtimes, which means they are testable with ordinary web application methodology and detectable with ordinary access logs.</li><li>Pattern one, callback not bound to the initiator. Obot CVE-2026-145653 stored the upstream OAuth token for whoever started a remote MCP server sign-in, not whoever completed it. Send the authorisation link to a signed-in colleague and their upstream account links to your agent account.</li><li>Pattern two, identity asserted by a field the subject can set. Obot CVE-2026-145654 treated the username <code>anonymous</code> as proof that a caller was unauthenticated, and a signed-in user could rename themselves to it, skipping the MCP server access check entirely.</li><li>Pattern three, approval not bound to the context it was granted in. The AWS Language Servers consent-check pair, CVE-2026-137932 and CVE-2026-137931, let a prior approval outlive the workspace and configuration a developer actually reviewed.</li><li>Pattern four, allowlist bypassed where the parser cannot extract the key. The GitLab MCP server advisories show a project allowlist silently skipped for API paths with no parseable project ID. An allowlist that fails open on unparseable input is not an allowlist.</li></ul></aside>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#pattern-one-the-callback-is-not-bound-to-the-initiator">Pattern one: the callback is not bound to the initiator</a></li><li><a href="#pattern-two-identity-asserted-by-a-field-the-subject-can-wri">Pattern two: identity asserted by a field the subject can write</a></li><li><a href="#pattern-three-the-approval-is-not-bound-to-the-context">Pattern three: the approval is not bound to the context</a></li><li><a href="#pattern-four-the-allowlist-fails-open">Pattern four: the allowlist fails open</a></li><li><a href="#detection-and-the-logging-gap">Detection, and the logging gap</a></li><li><a href="#what-to-do-this-week">What to do this week</a></li><li><a href="#the-thread">The thread</a></li></ol></nav>
+<p>Search the December MCP advisories and the pattern is not what the discourse says it is. Prompt injection and tool poisoning account for a thin slice of the public record. What dominates is authorisation: tokens stored against the wrong principal, access checks skipped on a self-set field, approvals that survive the context they were granted in, allowlists that fail open.</p>
+<p>These are not AI bugs. They are the same bugs web applications shipped for twenty years, now sitting in front of an agent that will call the resulting tool a few thousand times without anyone watching. The novelty is the blast radius, not the mechanism, and that is good news: you can find them with web application methodology and catch them with access logs.</p>
+<p>Four patterns, each with a December CVE that demonstrates it.</p>
+<h2 id="pattern-one-the-callback-is-not-bound-to-the-initiator">Pattern one: the callback is not bound to the initiator</h2>
+<p>Obot CVE-2026-145653, published December 6, advisory dated November 20, reported by jakub2929. GHSA-gjv5-3gxw-g748. CVSS 4.0 score 9.3 critical, vector <code>CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N</code>. The CVSS 3.1 equivalent is 8.7, vector <code>CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:C/C:H/I:H/A:N</code>. Classified CWE-352. Affected 0.8.0 before 0.28.2.</p>
+<p>The description opens: Obot 0.8.0 before 0.28.2 does not verify that the user completing an OAuth sign-in to a remote MCP server is the user who started it.</p>
+<p>Here is why that is more than a technicality. When an agent platform connects to a remote MCP server that requires OAuth, it runs a standard authorisation code flow and stores the resulting upstream token so the agent can make tool calls later. Obot held the PKCE verifier server-side and retrieved it by the callback <code>state</code> parameter. PKCE proves that the party redeeming the code is the party that started the flow at the protocol level. It does not prove which signed-in gateway user that party is, and Obot did not separately check.</p>
+<p>So the chain is:</p>
+<figure class="diagram"><div class="mermaid">flowchart TD
+  A[Attacker signs in to Obot] --&gt; B[Starts OAuth sign-in to remote MCP server]
+  B --&gt; C[Obot records attacker as initiator]
+  C --&gt; D[Attacker sends authorisation link to victim]
+  D --&gt; E[Victim, already signed in upstream, completes consent]
+  E --&gt; F[Obot exchanges code, stores token for the initiator]
+  F --&gt; G[Attacker&#x27;s agent calls tools as the victim upstream]</div></figure>
+<p>Two details make it worse than a conventional account-linking bug. The victim does not need access to that MCP server inside Obot at all, so the attacker is not limited to targets who use the same integration. And if the victim previously approved that upstream provider, they may see no new consent prompt, which removes the one moment a human would have noticed.</p>
+<p>What the attacker does not get: the victim&#x27;s Obot session, their API keys, or the raw upstream token. They get something arguably more useful, which is a deputy that will use the token for them. The fix in 0.28.2 binds each relevant callback to the initiating user before exchanging the authorisation code.</p>
+<p>If this feels familiar, it is the same shape as <a href="/blog/keycloak-cve-2026-127227-broker-login-detection/">the Keycloak brokered login bug published the same month</a>, where the authentication session recorded that the broker flow completed without recording whose flow it was. Identity systems and agent gateways are failing at the same join.</p>
+<h2 id="pattern-two-identity-asserted-by-a-field-the-subject-can-wri">Pattern two: identity asserted by a field the subject can write</h2>
+<p>Obot CVE-2026-145654, GHSA-cp2w-pc8v-r54p, affected 0.21.1 through 0.28.1 with authentication enabled, fixed in 0.28.2. Scored 9.6 on CVSS 3.1 in Brandefense&#x27;s reporting and 9.3 on CVSS 4.0 per the CNA. The advisory title says it plainly: users who rename themselves to anonymous can connect to MCP servers they were not granted.</p>
+<p>The gateway used the username <code>anonymous</code> as a sentinel meaning &quot;this caller is unauthenticated, hand off to the unauthenticated path&quot;. A signed-in user could set that same username on their own account. The gateway then skipped its MCP server access check and served the request as an authenticated caller.</p>
+<p>What the skipped check covered is the interesting part: server ownership, access rules, virtual server profiles and API key scopes. All four, bypassed by a profile edit. A member of a shared virtual server could learn component server identifiers and then invoke tools outside their assigned profile. Stored server configuration, including administrator-defined static headers, got applied to those calls, which means the attacker&#x27;s requests went upstream carrying credentials an administrator configured.</p>
+<p>The boundaries, to be fair to Obot: per-user OAuth servers still prompt the caller rather than silently using the owner&#x27;s tokens, REST API access is unaffected, and SCIM-provisioned users cannot rename themselves, so an estate on SCIM was not exposed by this path. Exploitation was not confirmed.</p>
+<p>The fix does two things, and the second is the one to copy: stop treating a username as an authentication state, and stop letting users change their own usernames. Sentinel values in an identity field are a design smell anywhere, and in a field the subject controls they are a vulnerability waiting for someone to notice.</p>
+<h2 id="pattern-three-the-approval-is-not-bound-to-the-context">Pattern three: the approval is not bound to the context</h2>
+<p>AWS security bulletin 2026-206-AWS, December 1, covering Language Servers for AWS, the runtime behind the Amazon Q Developer IDE integrations. Two consent-check CVEs:</p>
+<ul><li>CVE-2026-137932, approval context matching. Affected 1.65.0 before 1.71.0, first fixed in runtime 1.71.0 and npm 0.0.120. Described as an incorrect operator that might allow arbitrary code execution on a developer workstation.</li><li>CVE-2026-137931, effective configuration fingerprint. Affected 1.65.0 before 1.78.0, first fixed in runtime 1.78.0 and npm 0.0.127. Described as an incomplete comparison with the same impact.</li></ul>
+<p>The shared mechanism is that an approval was not tightly bound to the configuration and workspace it was granted for, or the fingerprint used to make that binding missed parts of the effective environment and headers. An approval the developer granted while reviewing one thing could therefore apply to another. Note the version asymmetry: fixing 137932 at 1.71.0 does not cover 137931, which needs 1.78.0. An estate that patched once in July is still exposed.</p>
+<p>This is the pattern that bites hardest in agent tooling specifically, because the whole value proposition of a tool approval is that a human looked at something and said yes. If the yes is not cryptographically or structurally tied to what they looked at, the human review is theatre. When you evaluate an agent runtime, the question to ask the vendor is what exactly goes into the approval fingerprint: the tool name, the argument values, the working directory, the MCP server identity, the full effective configuration, the headers. Anything outside that set can change without re-prompting.</p>
+<h2 id="pattern-four-the-allowlist-fails-open">Pattern four: the allowlist fails open</h2>
+<p>Two GitLab MCP server records show this cleanly. CVE-2026-137187, GHSA-5xhm-p3jx-2fmc, in <code>@zereight/mcp-gitlab</code>: the <code>gitlab_api_request</code> tool silently skipped its project allowlist for GitLab API paths with no parseable project ID. CVE-2026-140426, in <code>gitlab-mcp</code> 2.1.26 before 3.0.0: restricted clients escape project allowlists through a CI catalog resource endpoint.</p>
+<p>The logic is almost always the same. Parse a resource identifier out of the request, look it up in the allowlist, deny if absent. When the parse fails, the code has no identifier to check, and the branch that handles that case does nothing. Fail-open on unparseable input is the single most common way an allowlist in a proxy or gateway stops being an allowlist, and it is invisible in testing because every test case you thought to write parses correctly.</p>
+<p>The December corpus has plenty of adjacent examples worth noting as scope: <code>ag2</code> CVE-2026-141554, where files excluded by an <code>ignore</code> list in the <code>SandboxShellTool</code> remained readable through recursive grep and diff in readonly mode, which is the same fail-open shape applied to a denylist; MCP Gateway CVE-2026-76094, where MCP server image signature verification was disabled by default; MCP Gateway CVE-2026-76099, where dynamic management tools <code>mcp-add</code> and <code>mcp-config-set</code> were reachable in versions 0.9.3 before 0.43.1; and Joinly CVE-2026-142487, where unauthenticated clients executed code through a <code>joinly-settings</code> HTTP header via unsafe reflection, fixed in 0.5.4.</p>
+<h2 id="detection-and-the-logging-gap">Detection, and the logging gap</h2>
+<p>Here is the uncomfortable part. Most MCP gateways log tool calls for observability and billing, not for security, and the fields a security team needs are frequently absent. Before writing any detection, establish what your gateway actually records per tool call. The minimum useful set:</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Why it matters</th></tr></thead><tbody><tr><td>Gateway principal</td><td>Which signed-in user the call is attributed to</td></tr><tr><td>Upstream principal or grant ID</td><td>Whose token the gateway used upstream</td></tr><tr><td>MCP server identity</td><td>Which server, resolved, not as requested</td></tr><tr><td>Tool name and arguments</td><td>What was actually invoked</td></tr><tr><td>Approval reference</td><td>Which approval authorised it, if any</td></tr><tr><td>Source address and session</td><td>Where the call came from</td></tr></tbody></table></div>
+<p>If the first two are not both present and distinguishable, pattern one is undetectable in your environment, because the entire signal is a mismatch between them.</p>
+<p><strong>Detection one, the initiator mismatch.</strong> This is the direct signature for CVE-2026-145653 and its class.</p>
+<figure class="code"><pre><code>// KQL: an upstream grant whose initiating principal differs from the consenting principal
+MCPGatewayAudit
+| where event in (&quot;oauth_authorize_start&quot;, &quot;oauth_callback_complete&quot;)
+| summarize
+    initiator = anyif(principal, event == &quot;oauth_authorize_start&quot;),
+    completer = anyif(principal, event == &quot;oauth_callback_complete&quot;),
+    started = minif(TimeGenerated, event == &quot;oauth_authorize_start&quot;),
+    completed = maxif(TimeGenerated, event == &quot;oauth_callback_complete&quot;),
+    srcs = make_set(src_ip)
+  by state, mcp_server
+| where isnotempty(initiator) and isnotempty(completer)
+| where initiator != completer
+| project started, completed, mcp_server, initiator, completer, srcs</code></pre></figure>
+<p>If your gateway does not emit paired start and completion events, the fallback is a periodic reconciliation rather than a rule: list every stored upstream grant with its owning gateway account, and compare against your identity provider&#x27;s record of who consented at the upstream service in the same window. Mismatches are findings.</p>
+<p><strong>Detection two, identity field mutation.</strong> Pattern two is trivially detectable if you log profile changes at all, and it generalises past the specific <code>anonymous</code> sentinel.</p>
+<figure class="code"><span class="code-lang">yaml</span><pre><code>title: Agent gateway account renamed to a reserved or sentinel identity
+status: experimental
+description: &gt;
+  A self-service username change to a value that platform logic may treat as a
+  state rather than as an identity.
+logsource:
+  product: mcp_gateway
+  category: account_management
+detection:
+  change:
+    event: &#x27;user_profile_update&#x27;
+    field: &#x27;username&#x27;
+  sentinel:
+    new_value|contains:
+      - &#x27;anonymous&#x27;
+      - &#x27;system&#x27;
+      - &#x27;service&#x27;
+      - &#x27;internal&#x27;
+      - &#x27;admin&#x27;
+      - &#x27;public&#x27;
+      - &#x27;default&#x27;
+  condition: change and sentinel
+falsepositives:
+  - Legitimate administrative renames, which should still be reviewed
+level: high</code></pre></figure>
+<p><strong>Detection three, the deputy acting out of character.</strong> Behavioural, and the only thing that catches patterns you have not read an advisory about yet. An agent&#x27;s tool calls have a shape: a bounded set of servers, a bounded set of tools, a cadence set by a human asking for things. The signals worth alerting on are a gateway account invoking an MCP server it has never touched before, a tool call rate that is machine-paced rather than conversational, and tool calls arriving while the owning account has no interactive session.</p>
+<figure class="code"><pre><code>// Splunk: first-seen MCP server per gateway principal over a 30 day baseline
+index=mcp sourcetype=mcp:toolcall earliest=-30d
+| stats earliest(_time) as first_seen by principal, mcp_server
+| where first_seen &gt; relative_time(now(), &quot;-24h&quot;)
+| join type=left principal [
+    search index=mcp sourcetype=mcp:toolcall earliest=-24h
+    | stats count as calls_24h, dc(tool) as distinct_tools by principal
+  ]
+| table principal mcp_server first_seen calls_24h distinct_tools
+| sort - calls_24h</code></pre></figure>
+<p><strong>Detection four, the allowlist that did not fire.</strong> For pattern four the signal is the absence of a denial rather than the presence of an allow. If your gateway logs an allowlist decision per call, alert on calls where the decision field is empty or absent while the allowlist was configured. That single rule catches the entire fail-open class regardless of which parser broke.</p>
+<p>ATT&amp;CK mapping for cases in this family: T1528 for stealing application access tokens, T1550.001 for using them, T1098.001 where an additional credential or grant was created, T1199 for the trusted relationship the gateway represents, and T1078 for the valid account the renamed identity became.</p>
+<h2 id="what-to-do-this-week">What to do this week</h2>
+<ol><li><strong>Inventory the gateways and agent runtimes in the estate</strong>, with versions. Obot before 0.28.2, MCP Gateway before 0.43.1, Language Servers for AWS below 1.78.0, and <code>@zereight/mcp-gitlab</code> and <code>gitlab-mcp</code> below 3.0.0 are the named ones from December, and the list is not short.</li><li><strong>Upgrade, then enumerate the state the bugs created.</strong> Every pattern here persists after the patch. List stored upstream grants and check the initiator against the consenting account. List accounts whose username was changed. List approvals and when they were granted.</li><li><strong>Revoke mismatched grants at the upstream provider</strong>, not only in the gateway, then re-establish them on the fixed version.</li><li><strong>Check whether users can rename themselves.</strong> If they can, and your gateway keys any decision on a username, that is an open finding whether or not a CVE has been written for your product.</li><li><strong>Audit every allowlist for fail-open.</strong> Feed it inputs its parser cannot resolve and watch what happens. This is a fifteen minute test and it finds real bugs.</li><li><strong>Close the logging gap.</strong> Make sure every tool call records both the gateway principal and the upstream grant used. Without that pairing, the most impactful bug class in this article leaves no trace at all.</li><li><strong>Pin and verify MCP server images and packages.</strong> Signature verification disabled by default was an actual CVE this month, and the supply chain under an agent is as long as any other.</li></ol>
+<h2 id="the-thread">The thread</h2>
+<p>The agent platforms are reinventing the identity problems that SAML, OAuth and federated SSO spent fifteen years working through, and they are doing it at speed, in codebases that are months old, with a client that makes thousands of authenticated calls without a human in the loop.</p>
+<p>None of the four patterns above needs a model to exploit, and none of them needs a model to find. They are reachable with two test accounts, a browser, and the question that resolves most authorisation bugs: which principal is this decision actually about, and who gets to write the field it is keyed on?</p>
+<p>The detection content for the model layer, where the input itself is the attack, is a different problem and we covered it separately in <a href="/blog/mcp-tool-description-attack-surface/">the piece on MCP tool descriptions as attack surface</a>. Both problems are real. Only one of them is currently producing critical-severity CVEs with public exploit paths, and it is the boring one.</p>
+<section class="sources"><h2 id="sources">Sources</h2><ol><li><a href="https://app.opencve.io/cve/CVE-2026-145653" target="_blank" rel="noopener nofollow">OpenCVE, CVE-2026-145653</a></li><li><a href="https://brandefense.io/security-news/obot-mcp-security-flaws/" target="_blank" rel="noopener nofollow">Brandefense, Obot MCP security flaws, access and OAuth fix</a></li><li><a href="https://cvefeed.io/vuln/detail/CVE-2026-145653" target="_blank" rel="noopener nofollow">cvefeed, CVE-2026-145653 Obot OAuth account linking via MCP server sign-in callback</a></li><li><a href="https://brandefense.io/knowledge-hub/vulnerabilities/cve-2026-145654/" target="_blank" rel="noopener nofollow">Brandefense knowledge hub, CVE-2026-145654</a></li><li><a href="https://blueradius.io/research/mcp-security-advisories" target="_blank" rel="noopener nofollow">BlueRadius, MCP and AI agent security advisory database</a></li><li><a href="https://dev.to/kielltampubolon/agent-security-index-2-agent-and-mcp-incidents-11-20-december-2026-1lil" target="_blank" rel="noopener nofollow">Agent Security Index, agent and MCP incidents 11 to 20 December 2026</a></li></ol></section>
+<aside class="byline"><p><strong>Red Team Leaders Research</strong></p><p>We run AI-powered penetration tests and teach offensive security to more than 120,000 students. This analysis is built from the vendor advisories and primary research listed above. It is written for defenders and authorized testers.</p></aside>
+      </div>
+
+      <div class="wrap">
+<section class="post-cta"><h2>Train on this</h2><p>Red Team Leaders Academy turns the techniques in this analysis into hands-on labs. More than 120,000 students train with us.</p><ul class="course-cards"><li><a href="https://courses.redteamleaders.com/courses/c9482773-c70f-44a3-8a3a-ad295c3dfde2"><span class="course-kind">Course</span><h3>AI Security Risk: From Foundations to Secure Operations</h3><p>Risk, governance, identity, and secure operations for LLMs, agents, and copilots.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/9816d008-dd73-4949-a9f6-98aed057a2f3"><span class="course-kind">Course</span><h3>Offensive Identity and Access Management (IAM) Exploitation</h3><p>Credential attacks, federation exploitation, cloud IAM abuse, and post-exploitation persistence.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/1eab843d-878d-43fd-95c5-348f4a38a895"><span class="course-kind">Course</span><h3>AI Offensive Security Lab</h3><p>Exploiting vulnerabilities in LLMs.</p><span class="card-cta">Open on the course platform</span></a></li></ul><a href="https://courses.redteamleaders.com/" class="btn btn-black btn-xl">Access all courses</a></section>
+<section class="related"><h2>More research</h2><ul class="cat-list"><li class="cat-item"><a href="/blog/fortiweb-cve-2026-142383-rogue-admin-hunting/"><h3>FortiWeb CVE-2026-142383: Hunting the Administrator Accounts That Survive the Patch</h3><p>Fortinet patched a path confusion bug in the FortiWeb management GUI on December 9. Attackers started using it on December 15, and what they left behind is an administrator account in the device configuration. Firmware upgrades do not touch configuration data, so patched devices are still logging those accounts in. Here is the mechanism, the account names and addresses observed, and the compromise assessment to run before you close the ticket.</p></a></li><li class="cat-item"><a href="/blog/internal-only-guards-request-controlled-env/"><h3>The Internal-Only Guard the Client Controls: REDIRECT_STATUS, CGI Variable Collisions and Path Confusion</h3><p>A web server config says an endpoint is reachable only through an internal redirect. The test is an environment variable. The client can set the environment variable by sending a header with the right name. This is not a new bug, it is a bug class with a twenty-five year tail, and it produced a CVSS 9.8 unauthenticated administrator on FortiWeb three weeks ago. Here is where the trust boundary actually sits and how to audit for it.</p></a></li><li class="cat-item"><a href="/blog/keycloak-cve-2026-127227-broker-login-detection/"><h3>Keycloak CVE-2026-127227: Detecting a Brokered Login That Finished as Someone Else</h3><p>Keycloak 26.8.3 closed a flaw where the identity brokering flow records that the broker login completed without recording who completed it. With an account at any brokered identity provider and a target username, an attacker finishes the flow as a realm administrator, with no password and no MFA. Red Hat lists no mitigation and the logging you need is off by default. Here is what the events look like and what to turn on first.</p></a></li></ul></section>
+      </div>
+    </article>
+
+  </main>
+
+  <a href="https://courses.redteamleaders.com/" class="sticky-cta">Access courses</a>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a href="/" class="brand brand-footer" aria-label="Red Team Leaders home">
+          <img src="/assets/logo-full.png" alt="Red Team Leaders, Cybersecurity Training" width="240" height="80" class="footer-logo">
+        </a>
+        <p class="footer-note">AI-powered offensive security and education.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://courses.redteamleaders.com/">Access courses</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/academy/">Academy</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs subscription</a>
+        <a href="/#services">Services</a>
+        <a href="https://github.com/CyberSecurityUP">GitHub</a>
+        <a href="/return-policy.html">Refunds and Returns Policy</a>
+      </nav>
+    </div>
+    <div class="wrap footer-legal">
+      <p>&copy; <span id="year">2026</span> Red Team Leaders. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="/script.js?v=8" defer></script>
+</body>
+</html>

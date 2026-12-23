@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REDIRECT_STATUS Header Trust Bypass | Red Team Leaders</title>
+  <meta name="description" content="Why REDIRECT_STATUS and HTTP_ environment variables are client-controlled, how SetEnvIf guards fall over, and how to audit your own CGI configs.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://redteamleaders.com/blog/internal-only-guards-request-controlled-env/">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Red Team Leaders">
+  <meta property="og:title" content="REDIRECT_STATUS Header Trust Bypass | Red Team Leaders">
+  <meta property="og:description" content="Why REDIRECT_STATUS and HTTP_ environment variables are client-controlled, how SetEnvIf guards fall over, and how to audit your own CGI configs.">
+  <meta property="og:url" content="https://redteamleaders.com/blog/internal-only-guards-request-controlled-env/">
+  <meta property="og:image" content="https://redteamleaders.com/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="REDIRECT_STATUS Header Trust Bypass | Red Team Leaders">
+  <meta name="twitter:description" content="Why REDIRECT_STATUS and HTTP_ environment variables are client-controlled, how SetEnvIf guards fall over, and how to audit your own CGI configs.">
+  <meta name="twitter:image" content="https://redteamleaders.com/assets/og-image.png">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/assets/favicon.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=8">
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      securityLevel: 'strict',
+      theme: 'base',
+      themeVariables: {
+        darkMode: true,
+        background: '#0a0a0a',
+        primaryColor: '#141414',
+        primaryBorderColor: '#c81e26',
+        primaryTextColor: '#e4e4e4',
+        lineColor: '#6b6b6b',
+        secondaryColor: '#161616',
+        tertiaryColor: '#0e0e0e',
+        fontFamily: 'ui-sans-serif, system-ui, sans-serif',
+        fontSize: '15px'
+      }
+    });
+  </script>
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BlogPosting",
+   "@id": "https://redteamleaders.com/blog/internal-only-guards-request-controlled-env/#article",
+   "headline": "The Internal-Only Guard the Client Controls: REDIRECT_STATUS, CGI Variable Collisions and Path Confusion",
+   "description": "A web server config says an endpoint is reachable only through an internal redirect. The test is an environment variable. The client can set the environment variable by sending a header with the right name. This is not a new bug, it is a bug class with a twenty-five year tail, and it produced a CVSS 9.8 unauthenticated administrator on FortiWeb three weeks ago. Here is where the trust boundary actually sits and how to audit for it.",
+   "datePublished": "2026-12-23",
+   "dateModified": "2026-12-23",
+   "inLanguage": "en",
+   "url": "https://redteamleaders.com/blog/internal-only-guards-request-controlled-env/",
+   "image": "https://redteamleaders.com/assets/og-image.png",
+   "articleSection": "Attack technique",
+   "keywords": "REDIRECT_STATUS, HTTP_REDIRECT_STATUS, mod_setenvif, SetEnvIf bypass, CGI environment variable collision, path confusion, CVE-2024-8927, cgi.force_redirect, Require env, reqenv, internal only endpoint bypass",
+   "author": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/",
+    "logo": {
+     "@type": "ImageObject",
+     "url": "https://redteamleaders.com/assets/logo.png"
+    }
+   },
+   "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://redteamleaders.com/blog/internal-only-guards-request-controlled-env/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Home",
+     "item": "https://redteamleaders.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Blog",
+     "item": "https://redteamleaders.com/blog/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "The Internal-Only Guard the Client Controls: REDIRECT_STATUS, CGI Variable Collisions and Path Confusion",
+     "item": "https://redteamleaders.com/blog/internal-only-guards-request-controlled-env/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Why can a client set REDIRECT_STATUS?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Strictly, the client cannot set `REDIRECT_STATUS` itself. It sets `HTTP_REDIRECT_STATUS`, by sending a `Redirect-Status` request header, because CGI exports every request header into the environment with the name uppercased, dashes turned into underscores and an `HTTP_` prefix. The bypass works when the consuming code accepts either name, as PHP's `cgi.force_redirect` check did, or when the guard is written with a matcher that looks at request headers before environment variables, as Apache's `SetEnvIf` does. Both situations collapse the distinction between a variable the server set to describe an internal redirect and a value the request supplied. The useful mental model is that the environment is a namespace the request partly owns, and only the parts the server writes after the request is parsed are trustworthy."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How do I audit my own Apache configuration for this?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Grep every configuration file and every .htaccess for `SetEnvIf`, `SetEnvIfNoCase` and `Require env`, and for each hit ask one question: could a request header produce the attribute being tested? If the attribute is a name like `REDIRECT_STATUS`, `REDIRECT_URL`, `SCRIPT_URI` or anything else that reads like a server-populated variable, treat the guard as bypassable and rewrite it. Replace `Require env NAME` with `Require expr reqenv('NAME') == '<value>'` only when the value is set by server-side logic that runs after request parsing, such as a rewrite rule or an internal redirect flag the application controls. If the guard exists to keep a CGI from being called directly, the durable answer is to move that CGI outside the document root and reach it only through an alias the application constructs."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is this the same thing as HTTP request smuggling?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No, although they share a root. Smuggling exploits two components disagreeing about where a request ends, usually through Content-Length and Transfer-Encoding. Path confusion exploits two components disagreeing about what a request path means, usually through parent-directory segments, encoded separators and query-string boundaries. Both are parser differential bugs and both have the same consequence class, which is that a security decision made by one component gets applied to a different request than the one the other component processes. If you already hunt for smuggling, the hunting instinct transfers directly: look for any place where one parser normalises and another does not, and ask which of them holds the authentication check."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What does a representative malicious request look like?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Structurally, two parts. The path carries a prefix the backend requires, then an encoded query separator such as `%3f`, then enough parent-directory segments to climb back out, then the real target such as a CGI under `/cgi-bin/`. The headers carry whatever the internal-only guard tests, named so that CGI will export it into the environment under the name the guard reads. The proxy resolves the traversal and routes to the CGI; the backend decodes the raw URI, truncates at the question mark, and sees the prefix it wanted. We are deliberately not publishing an assembled request with working header values for an actively exploited appliance flaw, because the structure is what defenders need and the finished artifact is what unskilled attackers need."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Red Team Leaders home">
+        <img src="/assets/logo-mark.png" alt="" width="40" height="40" class="brand-mark">
+        <span class="brand-name">Red Team Leaders</span>
+      </a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <a href="/#courses">Courses</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/#services">Services</a>
+        <a href="/#contact">Contact</a>
+        <a href="https://courses.redteamleaders.com/" class="nav-cta">Access courses</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <div class="wrap post-head">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a> <span>/</span> <a href="/blog/">Blog</a> <span>/</span> <span>Attack technique</span>
+        </nav>
+        <p class="post-meta"><span class="post-cat">Attack technique</span><time datetime="2026-12-23">December 23, 2026</time><span>10 min read</span></p>
+        <h1 class="post-title">The Internal-Only Guard the Client Controls: REDIRECT_STATUS, CGI Variable Collisions and Path Confusion</h1>
+        <p class="post-dek">CGI exports every request header into the environment as <code>HTTP_&lt;NAME&gt;</code>. Any guard that tests an environment variable without proving the server set it is testing attacker input. The fix is never a better regex, it is a variable only the server can write.</p>
+      </div>
+
+      <div class="wrap post-body">
+<aside class="takeaways" aria-labelledby="takeaways-title"><h2 id="takeaways-title">Key takeaways</h2><ul><li>CGI turns request headers into environment variables by uppercasing the name, replacing dashes with underscores and prefixing <code>HTTP_</code>. Any code that reads an environment variable whose name a header can produce is reading request data, whatever the variable looks like it means.</li><li>Apache&#x27;s <code>SetEnvIf</code> takes an HTTP request header field as its attribute, and the documentation says environment variables are considered only when nothing matched among request characteristics. So <code>SetEnvIf REDIRECT_STATUS 200 is_internal</code> matches a client-sent header before it ever looks at the server-set variable.</li><li>PHP shipped this exact mistake as CVE-2024-8927, where <code>cgi.force_redirect</code> accepted <code>REDIRECT_STATUS</code>, <code>HTTP_REDIRECT_STATUS</code> or a configurable name, and a client-sent <code>Redirect-Status</code> header satisfied the check. Fortinet shipped it again in FortiWeb 7.6.5 through 7.6.9 as the guard on <code>fwbcgi</code>, which became CVE-2026-142383.</li><li>Path confusion is the other half of the chain. When the proxy normalises <code>../</code> before routing and the backend reads the raw URI, the two components disagree about which handler should run, and the authentication check lives in the handler that did not.</li><li>The correct fix shape is a variable the request cannot forge: <code>Require expr reqenv(&#x27;SOMETHING_INTERNAL&#x27;) == &#x27;1&#x27;</code> where the value is set by server-side logic, or better, an authorisation decision in the application rather than in the web server configuration.</li></ul></aside>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#where-the-environment-comes-from">Where the environment comes from</a></li><li><a href="#php-cve-2024-8927">PHP, CVE-2024-8927</a></li><li><a href="#apache-modsetenvif-and-why-the-regex-never-helps">Apache, mod_setenvif, and why the regex never helps</a></li><li><a href="#fortiweb-cve-2026-142383">FortiWeb, CVE-2026-142383</a></li><li><a href="#auditing-your-own-estate">Auditing your own estate</a></li><li><a href="#detection">Detection</a></li><li><a href="#the-design-rule">The design rule</a></li></ol></nav>
+<p>On December 9 Fortinet published FG-IR-26-280 for CVE-2026-142383, a CVSS 9.8 unauthenticated administrator bypass in the FortiWeb management GUI. By December 15 it was being exploited. The root cause, per third-party firmware analysis, is partly a path confusion bug and partly something duller and more instructive: the guard that was supposed to make the internal CGI internal-only was an Apache <code>SetEnvIf</code> rule testing a variable the client can produce by sending a header.</p>
+<p>That is not a Fortinet bug. It is a bug class, and PHP shipped the same one in 2024. If you run anything with a CGI, a reverse proxy in front of an application, or a web server configuration that distinguishes internal from external requests, this is worth forty minutes with grep.</p>
+<h2 id="where-the-environment-comes-from">Where the environment comes from</h2>
+<p>CGI, as specified, passes request metadata to the executed program through environment variables. Server-populated variables get meaningful names: <code>REQUEST_METHOD</code>, <code>SCRIPT_FILENAME</code>, <code>REMOTE_ADDR</code>, <code>QUERY_STRING</code>. Request headers get mechanically transformed names: uppercase the field name, replace each dash with an underscore, prefix <code>HTTP_</code>. <code>User-Agent</code> becomes <code>HTTP_USER_AGENT</code>. <code>X-Forwarded-For</code> becomes <code>HTTP_X_FORWARDED_FOR</code>. <code>Redirect-Status</code> becomes <code>HTTP_REDIRECT_STATUS</code>.</p>
+<p>Apache additionally sets <code>REDIRECT_</code> prefixed variables when it performs an internal redirect, carrying the state of the original request. <code>REDIRECT_STATUS</code> is set when a request has been internally redirected, and the classic use is for a PHP CGI binary to confirm it was invoked by the web server rather than called directly over the network.</p>
+<p>So there are now two names in the same namespace. One, <code>REDIRECT_STATUS</code>, the server sets to mean &quot;this came through an internal redirect&quot;. The other, <code>HTTP_REDIRECT_STATUS</code>, the client sets by sending a header. They differ by five characters, and a great deal of security-relevant code has treated them as interchangeable.</p>
+<h2 id="php-cve-2024-8927">PHP, CVE-2024-8927</h2>
+<p>The PHP advisory is the cleanest statement of the class, and it is worth reading even if you do not run php-cgi.</p>
+<p>The title is literally &quot;cgi.force_redirect configuration is bypassable due to the environment variable collision&quot;. CVSS 5.3, vector <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N</code>. Affected: before 8.1.30, 8.2.24 and 8.3.12. Fixed in those versions. Published September 27, 2024, reported by Ry0taK.</p>
+<p><code>cgi.force_redirect</code> defaults to <code>1</code> and exists to stop direct network calls to the <code>php-cgi</code> binary. The check lives in <code>sapi/cgi/cgi_main.c</code>, and it treats the request as legitimate if any of three variables is set: <code>REDIRECT_STATUS</code>, <code>HTTP_REDIRECT_STATUS</code>, or whatever name <code>redirect_status_env</code> has been configured with.</p>
+<p>The second name is the bug. A client sends a <code>Redirect-Status</code> header, CGI exports it as <code>HTTP_REDIRECT_STATUS</code>, PHP sees the variable set, and the protection does not apply. PHP&#x27;s own assessment is that this does not pose significant risk in most common configurations, with the caveat that configurations which change <code>SCRIPT_FILENAME</code> may allow arbitrary file inclusion. That caveat is doing a lot of work, and the low CVSS reflects the common case rather than the dangerous one.</p>
+<h2 id="apache-modsetenvif-and-why-the-regex-never-helps">Apache, mod_setenvif, and why the regex never helps</h2>
+<p>The Apache side is documented behaviour rather than a vulnerability, which is exactly what makes it easy to misuse.</p>
+<figure class="code"><pre><code>SetEnvIf attribute regex [!]env-variable[=value] ...
+SetEnvIfNoCase attribute regex [!]env-variable[=value] ...</code></pre></figure>
+<p>The documentation names four kinds of thing the <code>attribute</code> can be. The first is the one that matters here, quoted verbatim: &quot;An HTTP request header field (see RFC 2616 for more information about these); for example: <code>Host</code>, <code>User-Agent</code>, <code>Referer</code>, and <code>Accept-Language</code>. A regular expression may be used to specify a set of request headers.&quot;</p>
+<p>The second kind is a fixed set of special keywords: <code>Remote_Host</code>, <code>Remote_Addr</code>, <code>Server_Addr</code>, <code>Request_Method</code>, <code>Request_Protocol</code>, <code>Request_URI</code>. Note that <code>Request_URI</code> is generally the path without the query string, which is a detail that matters when you are reasoning about what a rule can and cannot see.</p>
+<p>The third kind is an environment variable name, and here the documentation is explicit about two limits. &quot;Only those environment variables defined by earlier <code>SetEnvIf[NoCase]</code> directives are available for testing in this manner.&quot; And: &quot;Environment variables will be considered only if there was no match among request characteristics and a regular expression was not used for the <em>attribute</em>.&quot;</p>
+<p>Read those two sentences together against a rule like <code>SetEnvIf REDIRECT_STATUS 200 is_internal</code>. The author&#x27;s intent is to test the environment variable Apache set during an internal redirect. What the directive actually does is look first at request characteristics, find a request header named <code>Redirect-Status</code> if one was sent, match against that, and set <code>is_internal</code>. The environment-variable interpretation is the fallback, not the primary reading, and the server-set <code>REDIRECT_STATUS</code> was not defined by an earlier <code>SetEnvIf</code> anyway.</p>
+<p>A tighter regex does not fix this. <code>SetEnvIf REDIRECT_STATUS ^200$ is_internal</code> is just as bypassable, because the problem is not what the rule matches, it is what it matches against.</p>
+<p>The documentation also notes two ordering behaviours worth knowing. Directives are considered in the order they appear in the configuration files, and per-request environment variables are not inherited in subrequests, with <code>SetEnvIf</code> not separately evaluated in subrequests because of the API phase <code>mod_setenvif</code> runs in. DirectoryIndex and mod_autoindex generate subrequests, so a guard that works on the direct request may silently not apply on the path you did not test.</p>
+<h2 id="fortiweb-cve-2026-142383">FortiWeb, CVE-2026-142383</h2>
+<p>The FortiWeb management plane is Apache (<code>httpsd</code>) in front of a CGI (<code>fwbcgi</code>). After CVE-2025-64446 in November 2025, which was the unguarded version of the same path, Fortinet added a guard to the CGI in 7.6.5: <code>SetEnvIf REDIRECT_STATUS 200 is_internal</code> with <code>Require env is_internal</code>.</p>
+<p>CVE-2026-142383 is that guard being satisfied by a client-sent header, combined with a path confusion bug that gets the request routed to the CGI in the first place, combined with the CGI trusting a base64-encoded identity header with no password check. Three layers, each of which would be survivable alone.</p>
+<figure class="diagram"><div class="mermaid">flowchart TD
+  A[Request with traversal + encoded query separator] --&gt; B{Apache normalises path}
+  B --&gt; C[Routed directly to /cgi-bin/fwbcgi]
+  C --&gt; D{SetEnvIf REDIRECT_STATUS 200}
+  D --&gt;|matches client header| E[Require env is_internal satisfied]
+  E --&gt; F{fwbcgi reads raw URI, truncates at ?}
+  F --&gt; G[Prefix check passes]
+  G --&gt; H[Identity header trusted, no password check]
+  H --&gt; I[Administrator-level API access]</div></figure>
+<p>Fortinet&#x27;s fix in 7.6.10 is the right shape, and it is the shape to copy: <code>Require expr</code> evaluating <code>reqenv(&#x27;REDIRECT_FWBCGI_INTERNAL_ALLOW&#x27;) == &#x27;1&#x27;</code>, where that variable is set by the genuine API handler. The guard now tests something the request cannot forge, because the name does not correspond to any header that CGI would export under it and the value is written by code that runs after authentication. Fortinet also removed a redirect handler that accepted a client-supplied URI, which is the same trust problem wearing a different hat.</p>
+<p>The operational consequences of that specific bug, including the administrator accounts that survive the firmware upgrade, are in <a href="/blog/fortiweb-cve-2026-142383-rogue-admin-hunting/">the FortiWeb hunting writeup</a>.</p>
+<h2 id="auditing-your-own-estate">Auditing your own estate</h2>
+<p>This is a configuration review, not a scan, and it is mostly grep.</p>
+<figure class="code"><span class="code-lang">bash</span><pre><code># Every env-based access decision in the Apache tree
+grep -rnE &#x27;SetEnvIf(NoCase)?|Require[[:space:]]+env|Require[[:space:]]+expr&#x27; \
+  /etc/apache2 /etc/httpd 2&gt;/dev/null
+
+# .htaccess files anywhere under the document roots
+find /var/www /srv/www -name &#x27;.htaccess&#x27; -print0 2&gt;/dev/null | xargs -0 -r \
+  grep -nE &#x27;SetEnvIf|Require env|force_redirect|REDIRECT_&#x27;
+
+# nginx equivalents: internal locations and header-derived variables used in access decisions
+grep -rnE &#x27;internal;|\$http_[a-z_]+&#x27; /etc/nginx 2&gt;/dev/null
+
+# PHP CGI configuration, including the configurable variable name
+grep -rnE &#x27;cgi\.force_redirect|cgi\.redirect_status_env|doc_root&#x27; /etc/php* 2&gt;/dev/null</code></pre></figure>
+<p>For each hit, one question: can a request header produce the thing being tested? Three failure patterns, in descending order of how often they appear:</p>
+<p><strong>Server-looking variable names.</strong> <code>REDIRECT_STATUS</code>, <code>REDIRECT_URL</code>, <code>REDIRECT_QUERY_STRING</code>, <code>SCRIPT_URI</code>, <code>SCRIPT_URL</code>. All of these read like the server wrote them. In an <code>SetEnvIf</code> attribute position, all of them can be matched against a correspondingly named header instead.</p>
+<p><strong>Header-derived identity.</strong> <code>$http_x_forwarded_for</code> used in an nginx <code>if</code> to decide access, <code>SetEnvIf X-Internal-Request 1 trusted</code>, <code>Require expr req(&#x27;X-Admin&#x27;) == &#x27;true&#x27;</code>. The documentation&#x27;s own <code>SetEnvIfExpr</code> example uses <code>req(&#x27;X-Sendfile&#x27;)</code>, which is fine for a feature flag and catastrophic for an access decision. A header is trustworthy only if every path to the backend passes through something that strips and re-adds it, and you can usually name at least one path that does not.</p>
+<p><strong>Internal-only locations reachable by traversal.</strong> nginx <code>internal;</code> is enforced properly for subrequests, but the equivalent intent expressed as a path prefix match is not, and any backend that re-parses the URI differently from the proxy reopens it. If you have a reverse proxy in front of an application and the proxy makes routing decisions by path prefix, test what happens to a request carrying encoded separators and parent-directory segments.</p>
+<figure class="code"><span class="code-lang">bash</span><pre><code># Behavioural check against your own stack, from an external vantage point.
+# You are comparing status codes, not looking for a shell.
+for p in \
+  &#x27;/internal/health&#x27; \
+  &#x27;/api/v1/public%3f/../../internal/health&#x27; \
+  &#x27;/api/v1/public%2f..%2f..%2finternal/health&#x27; \
+  &#x27;/api/v1/public/..;/internal/health&#x27;
+do
+  printf &#x27;%-56s &#x27; &quot;$p&quot;
+  curl -s -o /dev/null -w &#x27;%{http_code}\n&#x27; --path-as-is &quot;https://target.example.com$p&quot;
+done</code></pre></figure>
+<p>Two things make this check useful. <code>--path-as-is</code> stops curl from normalising the path for you, which otherwise defeats the entire test. And comparing against the direct request to <code>/internal/health</code> tells you whether a 200 means the guard failed or the endpoint simply exists for everyone.</p>
+<h2 id="detection">Detection</h2>
+<p>Guards of this kind fail silently, so the detection is for the request shape rather than for an error.</p>
+<figure class="code"><span class="code-lang">yaml</span><pre><code>title: Request header named after a server-populated CGI variable
+status: experimental
+description: &gt;
+  Flags requests carrying headers whose CGI-exported name collides with a
+  variable that server configuration may treat as proof of an internal redirect.
+logsource:
+  category: webserver
+detection:
+  collide:
+    cs-header-names|contains:
+      - &#x27;Redirect-Status&#x27;
+      - &#x27;Redirect-Url&#x27;
+      - &#x27;Script-Uri&#x27;
+      - &#x27;Script-Url&#x27;
+      - &#x27;Proxy&#x27;
+  condition: collide
+falsepositives:
+  - Authorised configuration review and web application scanners
+level: medium</code></pre></figure>
+<p>The <code>Proxy</code> entry is there on purpose: the same namespace collision produced httpoxy in 2016, where a <code>Proxy</code> header became <code>HTTP_PROXY</code> and libraries reading that variable sent outbound requests through an attacker&#x27;s host. Same mechanism, different consequence, ten years apart.</p>
+<p>For the path confusion half, hunt for the disagreement rather than for a signature:</p>
+<figure class="code"><pre><code>// KQL: encoded query separators or traversal in paths that reached a CGI or internal prefix
+WebServerLogs
+| where TimeGenerated &gt; ago(30d)
+| where cs_uri_stem has_any (&quot;/cgi-bin/&quot;, &quot;/internal/&quot;, &quot;/admin/&quot;, &quot;.cgi&quot;)
+| where cs_uri_stem matches regex @&quot;(?i)(%3f|%2f\.\.|\.\./|\.\.;|%252f)&quot;
+   or cs_uri_query matches regex @&quot;(?i)(%3f|%2f\.\.|\.\./)&quot;
+| summarize hits = count(), codes = make_set(sc_status), sample = any(cs_uri_stem)
+          by c_ip, bin(TimeGenerated, 1h)
+| order by hits desc</code></pre></figure>
+<p>The field that makes or breaks this hunt is whether your logging records the raw request line or the normalised path. Most reverse proxies log what they routed, which is precisely the information that hides the bug. If you can log the unnormalised request URI at the outermost edge, do it, and if you cannot, accept that your web logs will show a request to the CGI with no trace of how it got there.</p>
+<p>ATT&amp;CK: T1190 for exploitation of a public-facing application, T1556 for modifying the authentication process, and T1078 for the valid accounts the bypass usually produces.</p>
+<h2 id="the-design-rule">The design rule</h2>
+<p>Every one of these bugs reduces to a single sentence. A security decision was made by testing data that the subject of the decision could write.</p>
+<p>The fixes that hold have a common shape. The tested value is set by code that runs after the request has been parsed and authenticated. Its name does not correspond to any header that the transport layer would export under that name. And, ideally, the decision does not live in web server configuration at all, because configuration has no concept of who is asking, only of what arrived.</p>
+<p>Where you cannot move the decision into the application, the practical hardening order is: unset the colliding headers at the outermost proxy before anything else sees them, move internal-only executables outside the document root, make the guard test a variable your own rewrite logic writes, and then test the result from outside with path normalisation turned off.</p>
+<p>It took PHP until 2024 to fix a check that shipped with the CGI SAPI, and Fortinet two attempts across thirteen months on the same CGI. The class has a long tail because the broken configuration looks correct, and because the variable name is a sentence in English that describes exactly what the author wanted to be true. Reading <code>REDIRECT_STATUS</code> as &quot;this was an internal redirect&quot; is the most natural reading available. It is just not the one the request parser agreed to.</p>
+<section class="sources"><h2 id="sources">Sources</h2><ol><li><a href="https://httpd.apache.org/docs/current/mod/mod_setenvif.html" target="_blank" rel="noopener nofollow">Apache HTTP Server 2.4, mod_setenvif</a></li><li><a href="https://github.com/php/php-src/security/advisories/GHSA-94p6-54jq-9mwp" target="_blank" rel="noopener nofollow">PHP, cgi.force_redirect configuration is bypassable due to the environment variable collision, CVE-2024-8927</a></li><li><a href="https://blog.ostorlab.co/fortiweb-auth-bypass-admin-backdoor-cve-2026-142383.html" target="_blank" rel="noopener nofollow">Ostorlab, FortiWeb auth bypass exploited to plant admin accounts, CVE-2026-142383</a></li><li><a href="https://labs.cloudsecurityalliance.org/research/csa-research-note-fortiweb-cve-2026-142383-persistent-backdo/" target="_blank" rel="noopener nofollow">Cloud Security Alliance Labs, FortiWeb CVE-2026-142383 persistent backdoor research note</a></li><li><a href="https://watchtowr.com/intelligence/fortinet-fortiweb-cve-2026-142383-faq/" target="_blank" rel="noopener nofollow">watchTowr, Fortinet FortiWeb CVE-2026-142383 FAQ</a></li><li><a href="https://www.askapache.com/htaccess/php-cgi-redirect_status/" target="_blank" rel="noopener nofollow">AskApache, Securing php.ini and php.cgi with .htaccess, REDIRECT_STATUS</a></li></ol></section>
+<aside class="byline"><p><strong>Red Team Leaders Research</strong></p><p>We run AI-powered penetration tests and teach offensive security to more than 120,000 students. This analysis is built from the vendor advisories and primary research listed above. It is written for defenders and authorized testers.</p></aside>
+      </div>
+
+      <div class="wrap">
+<section class="post-cta"><h2>Train on this</h2><p>Red Team Leaders Academy turns the techniques in this analysis into hands-on labs. More than 120,000 students train with us.</p><ul class="course-cards"><li><a href="https://courses.redteamleaders.com/courses/9372210c-d41a-4893-b87c-ddf7076750e1"><span class="course-kind">Course</span><h3>Introduction to Bug Bounty</h3><p>Methods, recon and real-world vulnerabilities.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/4451276a-7955-495f-b6c5-cbf091810e06"><span class="course-kind">Course</span><h3>ZeroDay Lab: Vulnerability Research and Exploit Development</h3><p>Hands-on Linux and Windows labs: map the attack surface, build the exploit, prove impact, and disclose responsibly.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/57769428-efac-4b1d-b34f-99e4195fe1da"><span class="course-kind">Course</span><h3>Cyber Security Architecture v1</h3><p>How to design, review, implement, and communicate enterprise-grade security architectures across identity, networks, applications, cloud and operations.</p><span class="card-cta">Open on the course platform</span></a></li></ul><a href="https://courses.redteamleaders.com/" class="btn btn-black btn-xl">Access all courses</a></section>
+<section class="related"><h2>More research</h2><ul class="cat-list"><li class="cat-item"><a href="/blog/fortiweb-cve-2026-142383-rogue-admin-hunting/"><h3>FortiWeb CVE-2026-142383: Hunting the Administrator Accounts That Survive the Patch</h3><p>Fortinet patched a path confusion bug in the FortiWeb management GUI on December 9. Attackers started using it on December 15, and what they left behind is an administrator account in the device configuration. Firmware upgrades do not touch configuration data, so patched devices are still logging those accounts in. Here is the mechanism, the account names and addresses observed, and the compromise assessment to run before you close the ticket.</p></a></li><li class="cat-item"><a href="/blog/keycloak-cve-2026-127227-broker-login-detection/"><h3>Keycloak CVE-2026-127227: Detecting a Brokered Login That Finished as Someone Else</h3><p>Keycloak 26.8.3 closed a flaw where the identity brokering flow records that the broker login completed without recording who completed it. With an account at any brokered identity provider and a target username, an attacker finishes the flow as a realm administrator, with no password and no MFA. Red Hat lists no mitigation and the logging you need is off by default. Here is what the events look like and what to turn on first.</p></a></li><li class="cat-item"><a href="/blog/mcp-oauth-confused-deputy-agent-identity/"><h3>Confused Deputies in MCP: When the Agent&#x27;s Authorisation Is Not Bound to Anyone</h3><p>December produced a run of MCP platform CVEs that are not prompt injection and not tool poisoning. They are authorisation bugs: an OAuth callback that stores the upstream token for whoever started the flow rather than whoever finished it, a gateway that treats a self-chosen username as proof of being unauthenticated, an approval that outlives the configuration it was granted for. Four patterns, one root cause, and a logging gap that makes all of them hard to see.</p></a></li></ul></section>
+      </div>
+    </article>
+
+  </main>
+
+  <a href="https://courses.redteamleaders.com/" class="sticky-cta">Access courses</a>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a href="/" class="brand brand-footer" aria-label="Red Team Leaders home">
+          <img src="/assets/logo-full.png" alt="Red Team Leaders, Cybersecurity Training" width="240" height="80" class="footer-logo">
+        </a>
+        <p class="footer-note">AI-powered offensive security and education.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://courses.redteamleaders.com/">Access courses</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/academy/">Academy</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs subscription</a>
+        <a href="/#services">Services</a>
+        <a href="https://github.com/CyberSecurityUP">GitHub</a>
+        <a href="/return-policy.html">Refunds and Returns Policy</a>
+      </nav>
+    </div>
+    <div class="wrap footer-legal">
+      <p>&copy; <span id="year">2026</span> Red Team Leaders. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="/script.js?v=8" defer></script>
+</body>
+</html>
