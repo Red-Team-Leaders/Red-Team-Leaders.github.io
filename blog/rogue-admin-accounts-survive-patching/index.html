@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rogue Admin Accounts After Patching | Red Team Leaders</title>
+  <meta name="description" content="Upgrading an appliance replaces code, not configuration. Why attacker-created admin accounts survive, where they live, and how to find them.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://redteamleaders.com/blog/rogue-admin-accounts-survive-patching/">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Red Team Leaders">
+  <meta property="og:title" content="Rogue Admin Accounts After Patching | Red Team Leaders">
+  <meta property="og:description" content="Upgrading an appliance replaces code, not configuration. Why attacker-created admin accounts survive, where they live, and how to find them.">
+  <meta property="og:url" content="https://redteamleaders.com/blog/rogue-admin-accounts-survive-patching/">
+  <meta property="og:image" content="https://redteamleaders.com/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Rogue Admin Accounts After Patching | Red Team Leaders">
+  <meta name="twitter:description" content="Upgrading an appliance replaces code, not configuration. Why attacker-created admin accounts survive, where they live, and how to find them.">
+  <meta name="twitter:image" content="https://redteamleaders.com/assets/og-image.png">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/assets/favicon.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=8">
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      securityLevel: 'strict',
+      theme: 'base',
+      themeVariables: {
+        darkMode: true,
+        background: '#0a0a0a',
+        primaryColor: '#141414',
+        primaryBorderColor: '#c81e26',
+        primaryTextColor: '#e4e4e4',
+        lineColor: '#6b6b6b',
+        secondaryColor: '#161616',
+        tertiaryColor: '#0e0e0e',
+        fontFamily: 'ui-sans-serif, system-ui, sans-serif',
+        fontSize: '15px'
+      }
+    });
+  </script>
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "BlogPosting",
+   "@id": "https://redteamleaders.com/blog/rogue-admin-accounts-survive-patching/#article",
+   "headline": "Patched and Still Owned: Why Attacker-Created Administrator Accounts Survive the Upgrade",
+   "description": "Three separate advisories this month ended with the same sentence buried in the remediation notes: upgrading does not remove the accounts the attacker created. FortiWeb, Quantum CatDV and every platform whose persistence lives in a database row share one property that patch management does not model. Here is why the upgrade cannot touch the account, where each product class actually stores it, and the baseline and diff workflow that finds it.",
+   "datePublished": "2026-12-25",
+   "dateModified": "2026-12-25",
+   "inLanguage": "en",
+   "url": "https://redteamleaders.com/blog/rogue-admin-accounts-survive-patching/",
+   "image": "https://redteamleaders.com/assets/og-image.png",
+   "articleSection": "Detection engineering",
+   "keywords": "rogue administrator account, appliance compromise assessment, configuration persistence, T1136, CVE-2026-156441, CVE-2026-142383, patch does not remove account, config drift detection, KEV forensic triage",
+   "author": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/"
+   },
+   "publisher": {
+    "@type": "Organization",
+    "name": "Red Team Leaders",
+    "url": "https://redteamleaders.com/",
+    "logo": {
+     "@type": "ImageObject",
+     "url": "https://redteamleaders.com/assets/logo.png"
+    }
+   },
+   "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://redteamleaders.com/blog/rogue-admin-accounts-survive-patching/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Home",
+     "item": "https://redteamleaders.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Blog",
+     "item": "https://redteamleaders.com/blog/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Patched and Still Owned: Why Attacker-Created Administrator Accounts Survive the Upgrade",
+     "item": "https://redteamleaders.com/blog/rogue-admin-accounts-survive-patching/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Does upgrading firmware remove an attacker-created administrator account?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No, and the reason is structural rather than a vendor oversight. An appliance upgrade writes a new firmware image to the code partition and then restores the existing configuration on top of it, which is what makes an upgrade survivable in the first place: you do not want to re-enter every interface address and policy after every patch. Administrator accounts are configuration. So are API tokens, SSH keys, trusted host entries and scheduled jobs. The upgrade replaces the vulnerable code path that allowed the account to be created and leaves the account itself untouched and fully functional. This is documented explicitly for FortiWeb CVE-2026-142383 and stated in the remediation guidance for Quantum CatDV CVE-2026-156441, and it is true by default for any product that separates code from configuration."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How do I tell an attacker-created administrator from a legitimate one?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Comparison, not inspection. An account created through an exploit looks exactly like an account created by an administrator, because it was created through the same code that creates legitimate accounts. There is no flag, no suspicious field and usually no creation timestamp you can trust. What distinguishes it is that nothing in your organisation accounts for it: no change ticket references it, no joiner process created it, no human recognises the name, and it does not appear in a configuration export taken before the exposure window. That is why the baseline matters more than any detection rule. If you have no pre-incident export, fall back to correlating each account against your change management records and your directory, and treat anything unexplained as hostile until someone owns it in writing."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What should I capture before I start cleaning up a compromised appliance?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Export the full configuration, pull the local log store, and record the current account list, API tokens, administrative session history and any scheduled or automation jobs, before you delete anything or reboot. Appliance log retention is small and a reboot or upgrade frequently clears it, so the evidence that answers \"when was this account created and from where\" has a short life. Capture it to a system that is not the appliance. Then work out which credentials the attacker could have read, because the configuration backup is the high-value artefact: it typically contains administrator password hashes, directory and RADIUS or TACACS secrets, backup account credentials and the TLS private keys for whatever the device fronts. Rotation of that material is part of the response and it is the part that gets deferred."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is this covered by normal vulnerability management?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Not by the parts of it most organisations have automated. Vulnerability management answers \"is the installed version affected\", and after an upgrade the honest answer is no, so the device leaves the report. Nothing in that workflow asks whether the device was exploited before the upgrade or whether anything was left behind. Those are compromise assessment questions and they need different inputs: configuration exports, administrative session history, account diffs and credential rotation records. CISA's recent KEV entries for actively exploited appliance flaws have begun explicitly calling for forensic triage rather than patching alone, which is a recognition of exactly this gap. Treat patch state and compromise state as two columns in your asset inventory, not one."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a href="/" class="brand" aria-label="Red Team Leaders home">
+        <img src="/assets/logo-mark.png" alt="" width="40" height="40" class="brand-mark">
+        <span class="brand-name">Red Team Leaders</span>
+      </a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <a href="/#courses">Courses</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/#services">Services</a>
+        <a href="/#contact">Contact</a>
+        <a href="https://courses.redteamleaders.com/" class="nav-cta">Access courses</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <div class="wrap post-head">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a> <span>/</span> <a href="/blog/">Blog</a> <span>/</span> <span>Detection engineering</span>
+        </nav>
+        <p class="post-meta"><span class="post-cat">Detection engineering</span><time datetime="2026-12-25">December 25, 2026</time><span>10 min read</span></p>
+        <h1 class="post-title">Patched and Still Owned: Why Attacker-Created Administrator Accounts Survive the Upgrade</h1>
+        <p class="post-dek">A firmware image replaces the code partition. The configuration partition is restored on top of it, because that is the entire point of a configuration partition. Every rogue account story this year is a restatement of that one architectural fact.</p>
+      </div>
+
+      <div class="wrap post-body">
+<aside class="takeaways" aria-labelledby="takeaways-title"><h2 id="takeaways-title">Key takeaways</h2><ul><li>An appliance upgrade swaps the firmware image and then restores configuration on top of it. Accounts, API keys, trusted hosts, scheduled jobs and TLS material live in configuration. The upgrade is architecturally incapable of removing any of them, and no vendor dashboard models this distinction.</li><li>The pattern repeats because the primitive is the same. CVE-2026-156441 let an unauthenticated attacker create a CatDV administrator, and the vendor fix at 10.8.1 does not delete it. CVE-2026-142383 let an attacker add a FortiWeb administrator, and a firmware upgrade leaves it logging in. Different vendors, different code paths, one remediation gap.</li><li>Patch compliance and compromise assessment are separate jobs with separate evidence. A patched device with a rogue administrator reports green on every metric you currently collect, which means your reporting is measuring the thing that is easy to measure rather than the thing that matters.</li><li>The only detection that reliably works is a diff against a known-good baseline, and the baseline has to exist before the incident. Capture configuration exports from every appliance now, on a schedule, into version control. That single control converts an unanswerable question into a one-line answer.</li><li>The account is not the whole payload. An attacker with administrative access to an appliance downloads the configuration backup, which carries password hashes, directory and RADIUS secrets, and private keys. Deleting the account closes one door and leaves every credential in that file valid.</li></ul></aside>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ol><li><a href="#why-the-upgrade-cannot-touch-the-account">Why the upgrade cannot touch the account</a></li><li><a href="#where-the-account-actually-lives-by-product-class">Where the account actually lives, by product class</a></li><li><a href="#the-detection-which-is-a-diff">The detection, which is a diff</a></li><li><a href="#response-order">Response order</a></li><li><a href="#the-pattern-underneath">The pattern underneath</a></li></ol></nav>
+<p>Read the remediation sections of this month&#x27;s appliance advisories next to each other and the same sentence keeps appearing in different words.</p>
+<p>Quantum&#x27;s CatDV guidance, as relayed through the CVE trackers: patching does not remove accounts previously created by attackers, and those accounts must be audited and removed manually. Field Effect on FortiWeb CVE-2026-142383: upgrading leaves the accounts in place and the attacker keeps authenticating normally afterwards. The ServiceNow compromise assessment guidance circulating for CVE-2026-138442 says the fix does not remove accounts, scripts or credentials an attacker created.</p>
+<p>Three vendors, three unrelated code paths, one remediation gap. It is not a coincidence and it is not a series of oversights. It is a direct consequence of how these products are built, and once you see the mechanism you can predict which advisories will carry this problem before the vendor says so.</p>
+<h2 id="why-the-upgrade-cannot-touch-the-account">Why the upgrade cannot touch the account</h2>
+<p>Take a network appliance. The device holds a firmware image containing the operating system, the management web server, the CGI binaries and the policy engine. It also holds a configuration store: interface addresses, routing, policies, certificates, administrator accounts, API tokens, trusted host restrictions, scheduled jobs.</p>
+<p>Those are deliberately separate, and the separation is the feature. An upgrade writes a new image to the code partition, boots it, and imports the existing configuration into the new version, migrating the schema where the format changed. That is why you can patch a firewall at two in the morning without re-entering four hundred policy rules.</p>
+<p>Now consider an authentication bypass that lets an unauthenticated attacker reach an administrative API and create an account. The account is written into the configuration store, through the same code that writes legitimate accounts, producing a record indistinguishable from a legitimate one. The upgrade replaces the code that let the request through. Then it restores the configuration, including the account, onto the patched image.</p>
+<figure class="diagram"><div class="mermaid">flowchart TB
+  A[Exploit reaches admin API] --&gt; B[Account written to config store]
+  B --&gt; C[Vendor patch released]
+  C --&gt; D[Upgrade replaces code partition]
+  D --&gt; E[Config restored onto new image]
+  E --&gt; F[Account still present and working]
+  F --&gt; G[Patch dashboard reports remediated]</div></figure>
+<p>The same reasoning applies to software platforms, with the storage layer swapped. For a Perl or PHP application the accounts are rows in a database table and the upgrade replaces files on disk. For ServiceNow the accounts and role grants are records in platform tables and the upgrade changes the build. For Keycloak the users and clients are rows in the realm database. In every case the remediation replaces the executable surface and leaves the state.</p>
+<p>So the predictive rule is simple. <strong>If the exploit&#x27;s effect is a write to persistent state rather than execution in memory, the patch will not undo it.</strong> Memory corruption that yields a shell is cleared by a reboot. An authentication bypass that yields an account is not cleared by anything short of deleting the account.</p>
+<h2 id="where-the-account-actually-lives-by-product-class">Where the account actually lives, by product class</h2>
+<p>Knowing the storage location is what turns this from an abstract warning into a command you can run during triage.</p>
+<p><strong>Network and security appliances with a CLI.</strong> Accounts are in the device configuration, enumerable from the CLI and present in the configuration export. On FortiOS-family devices that is <code>show system admin</code>, and the configuration export is the authoritative copy. The thing to check alongside the account list is trusted host configuration, because an attacker who sets a trusted host on their own account has restricted your ability to see it from your management range while keeping their own access.</p>
+<p><strong>Appliances managed only through a web GUI.</strong> Accounts are in a local user database inside the configuration, and the only reliable enumeration is a configuration export parsed offline. Clicking through the users page is not enumeration; it shows you what the GUI chooses to display, which on several product lines excludes service and API accounts.</p>
+<p><strong>Web applications over SQL.</strong> Accounts are rows. Movable Type keeps authors in its author table, CatDV keeps users in its application database, and the enumeration is a SQL query rather than anything the application offers. This matters because an attacker who reached the database directly, which is what CVE-2026-156442 provided on CatDV through SQL injection in the reporting feature, may have written the row without going through the application at all. The application&#x27;s own user management view and the table contents are not guaranteed to agree.</p>
+<p><strong>Platforms with a customisation model.</strong> The account is a record and so is the persistence. On ServiceNow a role grant lives in <code>sys_user_has_role</code> and the more durable foothold is a business rule or a scripted REST resource. On Keycloak an added identity provider or client with a service account outlives any session. Enumerating accounts alone is insufficient on these platforms; the executable records are the real target.</p>
+<p>Across all four classes there is a second category that gets forgotten entirely: non-interactive credentials. API tokens, service accounts, SSH authorised keys, OAuth clients, application passwords and integration credentials are all authentication material, none of them appear in a user list, and all of them survive the upgrade exactly as accounts do. A rogue API token is strictly better than a rogue administrator account from the attacker&#x27;s point of view, because nobody has ever audited one.</p>
+<h2 id="the-detection-which-is-a-diff">The detection, which is a diff</h2>
+<p>No signature finds this. The account was created by legitimate code and looks legitimate. What finds it is comparison against a state you recorded earlier, and everything useful in this section depends on whether you did.</p>
+<h3 id="build-the-baseline-now">Build the baseline now</h3>
+<p>This is the control. Everything else is a workaround for not having it.</p>
+<p>Export the configuration from every appliance and every platform on a schedule, strip the volatile fields, and commit the result to version control. Daily is fine. The output you want is a diff per device per day, and what you are looking for is any change to the authentication-relevant sections that does not correspond to a change ticket.</p>
+<figure class="code"><span class="code-lang">bash</span><pre><code>#!/usr/bin/env bash
+# Nightly configuration snapshot, one directory per device, committed to git.
+# Volatile lines are stripped so the diff shows real changes rather than timestamps.
+set -euo pipefail
+SNAP_DIR=/opt/configsnap
+cd &quot;$SNAP_DIR&quot;
+
+while read -r host; do
+  ssh -o BatchMode=yes &quot;backup@${host}&quot; &#x27;show full-configuration&#x27; 2&gt;/dev/null \
+    | grep -vE &#x27;^(#conf_file_ver|#buildno|#global_vdom|set (last-login|password-expire))&#x27; \
+    &gt; &quot;devices/${host}.conf&quot; || { echo &quot;FAILED ${host}&quot; &gt;&amp;2; continue; }
+done &lt; devices.txt
+
+git add -A
+git commit -m &quot;snapshot $(date -u +%FT%TZ)&quot; --quiet || echo &quot;no change&quot;
+# Alert on any change inside account or key material sections
+git diff HEAD~1 --unified=0 -- devices/ \
+  | grep -E &#x27;^[+-].*(config system admin|set accprofile|set trusthost|api-user|ssh-public-key)&#x27; \
+  &amp;&amp; echo &quot;ACCOUNT OR KEY MATERIAL CHANGED&quot; &gt;&amp;2</code></pre></figure>
+<p>The grep patterns are FortiOS-shaped; the structure is what transfers. For each product family, identify the configuration stanzas that carry authentication material and alert on changes to those specifically rather than on any diff at all, because a device whose whole configuration diffs every night trains you to ignore the alert.</p>
+<p>For platforms with an API rather than a CLI, the same job is a scheduled export of the user list, the role assignments and the API token list into the same repository. A JSON file in git is a perfectly good baseline.</p>
+<h3 id="correlate-creation-against-change-records">Correlate creation against change records</h3>
+<p>The second detection does not need a prior baseline, only your change management system.</p>
+<figure class="code"><pre><code>// KQL, appliance and platform admin events forwarded to a SIEM
+// Administrative account or credential creation with no matching change record
+let window = 7d;
+AdminAuditEvents
+| where TimeGenerated &gt; ago(window)
+| where Action in~ (&quot;create_user&quot;,&quot;create_admin&quot;,&quot;add_role&quot;,&quot;create_api_token&quot;,&quot;add_ssh_key&quot;)
+| project TimeGenerated, Device, Actor, TargetAccount, SourceIp, Action
+| join kind=leftanti (
+    ChangeRequests
+    | where ClosedTime &gt; ago(window)
+    | mv-expand AffectedAsset = AffectedAssets
+    | project Device = tostring(AffectedAsset), ChangeWindowStart, ChangeWindowEnd
+  ) on Device
+| order by TimeGenerated desc</code></pre></figure>
+<figure class="code"><pre><code># Splunk-shaped: admin account created from a source address with no prior admin session
+index=appliance sourcetype=appliance:audit action IN (create_user, create_admin, add_api_token)
+| eval create_time=_time
+| join type=left src_ip [
+    search index=appliance sourcetype=appliance:auth action=login_success role=admin earliest=-90d
+    | stats min(_time) as first_admin_login by src_ip
+  ]
+| where isnull(first_admin_login) OR first_admin_login &gt; create_time
+| table create_time device src_ip user action</code></pre></figure>
+<p>The second query encodes the actual anomaly worth alerting on, and it is worth saying why. An administrator who creates an account has logged in as an administrator first. An exploit that creates an account has not. So an account-creation event from a source address with no preceding successful administrative login, on that device, is the exploit signature regardless of which CVE produced it. That rule is product-agnostic, survives the next advisory, and is the single most valuable thing in this article.</p>
+<h3 id="the-enumeration-when-you-have-nothing">The enumeration, when you have nothing</h3>
+<p>If there is no baseline and no usable audit trail, you are left with enumeration and attribution, which is slower and less conclusive. Export the account list, the API token list and the authorised key material from every device, put it in a spreadsheet, and require a named human to claim each row. Anything unclaimed after a week is deleted. This is unglamorous and it works, and the main thing to get right is that the export comes from the configuration rather than from the GUI.</p>
+<p>ATT&amp;CK coverage for this class: T1136 for account creation, with T1136.001 for local accounts on an appliance and T1136.003 for cloud and platform accounts; T1098 and T1098.001 for account manipulation and additional credentials, which covers the API token case; T1078 and T1078.001 for valid and default accounts, which is what the attacker does next; T1556 for modifying the authentication process, which is what a changed ACL or authentication flow amounts to; T1505.003 for the application-layer foothold where the persistence is a script record rather than an account; and T1562.001 for impairing defences if trusted hosts or logging settings were altered.</p>
+<h2 id="response-order">Response order</h2>
+<ol><li><strong>Capture evidence before you change anything.</strong> Full configuration export, local log store, administrative session history, account and token lists, off the device. Appliance log retention is short and a reboot often clears it.</li><li><strong>Enumerate accounts from the configuration export</strong>, not from the management interface, and include API tokens, service accounts and authorised keys.</li><li><strong>Diff against a baseline</strong> if you have one. If you do not, correlate every account against change records and require named ownership.</li><li><strong>Check for the configuration backup download.</strong> This is the highest-value question in the whole process and it is not about accounts at all. An attacker who pulled the backup holds administrator password hashes, directory and RADIUS or TACACS secrets, backup credentials and the TLS private keys for every site the device fronts. If the logs cannot tell you whether the backup was taken, assume it was.</li><li><strong>Delete the rogue accounts and revoke the tokens</strong>, then verify by re-exporting the configuration rather than by trusting the confirmation dialog.</li><li><strong>Rotate everything in that backup file.</strong> Administrator passwords, directory bind credentials, shared secrets, API keys and certificates. This is the step that gets deferred to a project and never happens.</li><li><strong>Re-check trusted host and access restrictions</strong>, which an attacker may have widened, and which also provide your best interim control on an unpatched device because they apply even to an account someone else created.</li><li><strong>Record the device&#x27;s compromise state separately from its patch state</strong> in the asset inventory, so that next quarter&#x27;s report cannot show it as clean on the strength of a version number.</li></ol>
+<p>The step people forget is four, and it is the one that decides the size of the incident. Deleting the account restores control of the device. It does nothing about the fact that every secret the device held has been readable by someone else since the exploit, and those secrets authenticate to systems that were never vulnerable to anything.</p>
+<h2 id="the-pattern-underneath">The pattern underneath</h2>
+<p>This is a measurement failure before it is a security failure.</p>
+<p>Patch management produces a clean, cheap, automatable metric: installed version compared against fixed version. Compromise assessment produces an expensive, manual, inconclusive answer that depends on evidence most organisations did not collect. When one of those is easy to report and the other is not, reporting converges on the easy one, and the gap between them becomes the place attackers live.</p>
+<p>The products did not create that gap. The separation of code from configuration is correct engineering and nobody should want it changed. What is missing is the recognition, in process rather than in product, that a remediation which replaces code has a defined and knowable blind spot, and that the blind spot is exactly where an authentication bypass writes its output.</p>
+<p>We have now written up three instances of this in a month. <a href="/blog/fortiweb-cve-2026-142383-rogue-admin-hunting/">The FortiWeb CVE-2026-142383 analysis</a> is the clearest case, where the account in the device configuration kept logging in to a fully patched appliance. <a href="/blog/servicenow-cve-2026-138442-compromise-assessment/">The ServiceNow CVE-2026-138442 compromise assessment</a> is the platform version, where the persistence is a script record rather than an account and the audit tables are the only evidence. <a href="/blog/sonicwall-sma1000-cve-2026-152654/">The SonicWall SMA 1000 CVE-2026-152654 write-up</a> covers the same question on a remote access appliance, where the credential material in the configuration is the real payload.</p>
+<p>The next one is already in someone&#x27;s advisory queue. The useful thing to do between now and then is not to read it faster. It is to have a configuration export from last Tuesday.</p>
+<section class="sources"><h2 id="sources">Sources</h2><ol><li><a href="https://mallory.ai/vulnerabilities/CVE-2026-156441" target="_blank" rel="noopener nofollow">Mallory, Quantum CatDV Server missing authentication CVE-2026-156441</a></li><li><a href="https://mallory.ai/vulnerabilities/CVE-2026-156442" target="_blank" rel="noopener nofollow">Mallory, Quantum CatDV Server SQL injection CVE-2026-156442</a></li><li><a href="https://www.quantum.com/en/service-support/security-bulletins/december-2026-zero-day-catdv-vulnerability" target="_blank" rel="noopener nofollow">Quantum, December 2026 zero-day CatDV security bulletin</a></li><li><a href="https://securityaffairs.com/206312/security/u-s-cisa-adds-quantum-catdv-server-and-six-apart-movable-type-flaws-to-its-known-exploited-vulnerabilities-catalog.html" target="_blank" rel="noopener nofollow">Security Affairs, CISA adds Quantum CatDV Server and Six Apart Movable Type flaws to its KEV catalog</a></li><li><a href="https://fieldeffect.com/blog/fortinet-vulnerability-enables-admin-access" target="_blank" rel="noopener nofollow">Field Effect, Exploited FortiWeb vulnerability enables persistent administrator access</a></li><li><a href="https://watchtowr.com/intelligence/fortinet-fortiweb-cve-2026-142383-faq/" target="_blank" rel="noopener nofollow">watchTowr, Fortinet FortiWeb CVE-2026-142383 FAQ</a></li><li><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener nofollow">CISA, Known Exploited Vulnerabilities Catalog</a></li><li><a href="https://attack.mitre.org/techniques/T1136/" target="_blank" rel="noopener nofollow">MITRE ATT&amp;CK, T1136 Create Account</a></li><li><a href="https://attack.mitre.org/techniques/T1098/" target="_blank" rel="noopener nofollow">MITRE ATT&amp;CK, T1098 Account Manipulation</a></li></ol></section>
+<aside class="byline"><p><strong>Red Team Leaders Research</strong></p><p>We run AI-powered penetration tests and teach offensive security to more than 120,000 students. This analysis is built from the vendor advisories and primary research listed above. It is written for defenders and authorized testers.</p></aside>
+      </div>
+
+      <div class="wrap">
+<section class="post-cta"><h2>Train on this</h2><p>Red Team Leaders Academy turns the techniques in this analysis into hands-on labs. More than 120,000 students train with us.</p><ul class="course-cards"><li><a href="https://courses.redteamleaders.com/exams/a6ea30bb-d69b-4013-a06c-678bd246399c"><span class="course-kind">Certification</span><h3>Certified Threat Hunting and Incident Response I (CTHIRI)</h3><p>A hands-on, vendor-neutral blue team certification.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/courses/d443da69-2ed6-4075-aaf8-264cf534deda"><span class="course-kind">Course</span><h3>Initial Access Adversary Simulation</h3><p>Understanding, simulating and defending against modern initial access operations.</p><span class="card-cta">Open on the course platform</span></a></li><li><a href="https://courses.redteamleaders.com/exams/682e56bf-1ddb-4004-8d59-58096a0dfff2"><span class="course-kind">Certification</span><h3>Certified SIEM Log Analysis (CSLA)</h3><p>Hands-on detection and investigation with SIEM logs.</p><span class="card-cta">Open on the course platform</span></a></li></ul><a href="https://courses.redteamleaders.com/" class="btn btn-black btn-xl">Access all courses</a></section>
+<section class="related"><h2>More research</h2><ul class="cat-list"><li class="cat-item"><a href="/blog/movable-type-cve-2026-125615-mt-wizard-rce/"><h3>Movable Type CVE-2026-125615: The Installer You Never Deleted Is Your Remote Code Execution</h3><p>Six Apart fixed an unauthenticated command execution flaw in the Movable Type installation wizard on December 1, confirmed attacks in the wild, and CISA added it to the KEV catalog on December 23 with a December 26 deadline. The interesting part is the mechanism. There is no shell metacharacter and no quoting bug. The wizard accepts the path to the mail binary as a request parameter and then runs it. Here is the chain, the two parameters that matter, and the log and process-lineage detection for a CGI that spawned something other than sendmail.</p></a></li><li class="cat-item"><a href="/blog/okta-mcp-cve-2026-135413-log-prompt-injection/"><h3>Okta MCP Server CVE-2026-135413: Your Agent Reads Your Logs, and Anyone Can Write Them</h3><p>Okta published CVE-2026-135413 on December 15. An unauthenticated attacker puts text in a User-Agent header, Okta records it in the System Log, an administrator asks an AI assistant to summarise recent logins, and the assistant reads the attacker&#x27;s text as instructions. The injection vector is not the interesting part. The interesting part is the second bug in the same advisory: before 1.1.9 the confirmation prompt on state-changing tools could be skipped entirely depending on what the client supported.</p></a></li><li class="cat-item"><a href="/blog/servicenow-cve-2026-138442-compromise-assessment/"><h3>ServiceNow CVE-2026-138442: Compromise Assessment When the Vendor Publishes No IOCs</h3><p>ServiceNow shipped a fix for an unauthenticated sandbox escape in the AI Platform, CISA added it to the KEV catalog on December 22 with a December 25 deadline, and the vendor has published no request signature, no file path and no indicator of any kind. Here is what CWE-470 means inside the ServiceNow scripting layer, how to confirm which build you are actually on, and the audit tables to query when you have to answer &quot;were we hit&quot; without a single IOC.</p></a></li></ul></section>
+      </div>
+    </article>
+
+  </main>
+
+  <a href="https://courses.redteamleaders.com/" class="sticky-cta">Access courses</a>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a href="/" class="brand brand-footer" aria-label="Red Team Leaders home">
+          <img src="/assets/logo-full.png" alt="Red Team Leaders, Cybersecurity Training" width="240" height="80" class="footer-logo">
+        </a>
+        <p class="footer-note">AI-powered offensive security and education.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://courses.redteamleaders.com/">Access courses</a>
+        <a href="/catalog/">Catalog</a>
+        <a href="/blog/">Blog</a>
+        <a href="/academy/">Academy</a>
+        <a href="/#certifications">Certifications</a>
+        <a href="/#labs">Labs subscription</a>
+        <a href="/#services">Services</a>
+        <a href="https://github.com/CyberSecurityUP">GitHub</a>
+        <a href="/return-policy.html">Refunds and Returns Policy</a>
+      </nav>
+    </div>
+    <div class="wrap footer-legal">
+      <p>&copy; <span id="year">2026</span> Red Team Leaders. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="/script.js?v=8" defer></script>
+</body>
+</html>
